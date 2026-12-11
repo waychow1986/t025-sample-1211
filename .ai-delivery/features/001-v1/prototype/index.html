@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的待办</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 原型演示栏：仅用于原型中切换状态，不属于产品界面 -->
+<div class="demo-bar">
+  <strong>原型演示（不属于产品）</strong>
+  切换状态：
+  <button data-scene="normal" class="active">有若干待办</button>
+  <button data-scene="empty">还没有待办</button>
+  <button data-scene="many">待办很多</button>
+  <button data-scene="required">标题必填提示</button>
+  <button data-scene="storage">浏览器无法保存</button>
+  <span class="sep"></span>
+  <button id="demo-refresh" title="模拟刷新页面：列表从“浏览器保存的数据”重新载入">模拟刷新页面</button>
+  <span class="sep"></span>
+  <a href="ROUNDS.md">修改说明 ROUNDS.md</a>
+</div>
+
+<main class="app">
+  <h1>我的待办</h1>
+
+  <!-- 浏览器无法保存时的提示（待定规则 R3） -->
+  <div id="storage-banner" class="banner error" hidden>
+    当前浏览器无法保存待办（可能处于无痕模式、已禁用网站存储或空间已满）。你仍可以在本页添加和修改，但刷新或关闭页面后这些改动会丢失。
+    <span class="pending-tag">待定 R3</span>
+  </div>
+
+  <section class="card">
+    <form id="add-form" class="add-form" novalidate>
+      <div class="add-row">
+        <input id="title-input" type="text" placeholder="输入待办标题，按回车添加" maxlength="200" autocomplete="off" aria-label="待办标题">
+        <button type="submit">添加</button>
+      </div>
+      <div class="field-msg">
+        <span id="title-error" class="err" hidden>请填写标题</span>
+        <span class="count"><span id="title-count">0</span>/200 <span class="pending-tag">待定 R1</span></span>
+      </div>
+    </form>
+
+    <ul id="todo-list" class="todo-list"></ul>
+
+    <div id="empty" class="empty" hidden>
+      <div class="icon">📝</div>
+      <div>还没有待办，在上方输入标题添加第一条吧</div>
+    </div>
+
+    <div id="footer" class="footer">
+      <span>共 <b id="total">0</b> 条，未完成 <b id="open">0</b> 条 <span class="pending-tag">待定 R2</span></span>
+      <span id="many-hint" hidden>不分页、不限条数，整页滚动 <span class="pending-tag">待定 R4</span></span>
+    </div>
+  </section>
+
+  <p class="note">
+    待办只保存在当前浏览器中：刷新或关闭重开都不会丢；换浏览器、换设备或清除浏览器数据后看不到原来的待办。<br>
+    勾选左侧方框标为已完成，再次点击取消完成；点“删除”直接删除，不再确认，删除后不可恢复。
+  </p>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

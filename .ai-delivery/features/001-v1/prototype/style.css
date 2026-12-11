@@ -1,0 +1,143 @@
+/* 待办清单 原型样式（静态原型，非生产代码） */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  background: #f4f5f7;
+  color: #1f2329;
+  font-size: 15px;
+}
+
+/* 原型演示栏：不属于产品界面 */
+.demo-bar {
+  background: #2b2f36;
+  color: #d6d9de;
+  font-size: 13px;
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.demo-bar strong { color: #fff; margin-right: 4px; }
+.demo-bar button {
+  background: #3d434c;
+  color: #e8eaed;
+  border: 1px solid #555c66;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.demo-bar button.active { background: #4c7dff; border-color: #4c7dff; color: #fff; }
+.demo-bar .sep { width: 1px; height: 18px; background: #555c66; margin: 0 4px; }
+.demo-bar a { color: #9fc0ff; }
+
+/* 产品界面 */
+.app {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 0 16px;
+}
+.app h1 {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+
+.banner {
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.banner.error { background: #fdecec; border: 1px solid #f5b5b5; color: #a1261f; }
+
+.pending-tag {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #fff4d6;
+  border: 1px dashed #e0a800;
+  color: #8a6400;
+  margin-left: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-weight: normal;
+}
+
+.card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.add-form { padding: 16px; border-bottom: 1px solid #eceef1; }
+.add-row { display: flex; gap: 8px; }
+.add-row input {
+  flex: 1;
+  font-size: 15px;
+  padding: 10px 12px;
+  border: 1px solid #d0d4da;
+  border-radius: 6px;
+  outline: none;
+}
+.add-row input:focus { border-color: #4c7dff; box-shadow: 0 0 0 3px rgba(76, 125, 255, .15); }
+.add-row input.invalid { border-color: #e5483d; box-shadow: 0 0 0 3px rgba(229, 72, 61, .12); }
+.add-row button {
+  font-size: 15px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 6px;
+  background: #4c7dff;
+  color: #fff;
+  cursor: pointer;
+}
+.add-row button:hover { background: #3a6bed; }
+.field-msg { min-height: 20px; margin-top: 6px; font-size: 13px; display: flex; justify-content: space-between; }
+.field-msg .err { color: #e5483d; }
+.field-msg .count { color: #8f959e; margin-left: auto; }
+
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f1f3;
+}
+.todo-item:last-child { border-bottom: none; }
+.todo-item:hover { background: #fafbfc; }
+.todo-item input[type=checkbox] {
+  width: 18px; height: 18px; margin: 2px 0 0; cursor: pointer; accent-color: #34a853; flex: none;
+}
+.todo-title { flex: 1; line-height: 1.5; word-break: break-word; }
+.todo-item.done .todo-title { color: #9aa0a8; text-decoration: line-through; }
+.status {
+  font-size: 12px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; flex: none; margin-top: 1px;
+}
+.status.open { background: #eef3ff; color: #3a6bed; }
+.status.closed { background: #e8f5ec; color: #2c8a47; }
+.del {
+  border: none; background: none; color: #9aa0a8; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; flex: none;
+}
+.del:hover { color: #e5483d; background: #fdecec; }
+
+.empty { text-align: center; padding: 48px 16px; color: #8f959e; }
+.empty .icon { font-size: 36px; margin-bottom: 8px; }
+
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 16px; border-top: 1px solid #eceef1; font-size: 13px; color: #8f959e;
+}
+
+.note { margin-top: 16px; font-size: 12px; color: #8f959e; line-height: 1.6; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%);
+  background: rgba(31, 35, 41, .9); color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 13px;
+  display: none;
+}
