@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "stepId": "spec",
+  "result": "done",
+  "summary": "写出待办导出命令行工具的产品规格：14 条功能需求（按人的答案 Q1–Q4 定稿为标准输出、有序列表连续编号、三平台、只读文件），意图 AC1–AC4 定稿并补充 AC-005–AC-012 覆盖边界与错误情况，无新增待决问题。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/spec.md"
+  ]
+}
