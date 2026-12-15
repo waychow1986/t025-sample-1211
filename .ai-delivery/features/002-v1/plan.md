@@ -2,9 +2,16 @@
 
 依据：已确认意图第 2 版、`spec.md`（按退回意见修订后的版本，含 FR-015 与“空白”的统一定义）。项目没有 `.ai-delivery/system-current.md`，仓库中只有 `README.md`，本次全部为新建。
 
-本版按技术负责人“批准编码计划”的退回意见修订（5 条意见与 1 项决定），改动位置如下：
+本版按技术负责人“批准编码计划”第二轮退回意见修订（1 条观察与 1 项产品决定），其余部分不变，改动位置如下：
 
-| 退回意见 | 修改位置 |
+| 第二轮退回意见 | 修改位置 |
+| --- | --- |
+| 1. R6 与 README 说法不符：PowerShell 5.1 下 `>` 和管道都会让中文乱码 | §2 步骤 6（README“保存为文件或交给其他程序”）；§5.1 参考记录；风险 R6 |
+| 2. 决定：接受收窄，Windows 上的重定向以 cmd 的 `>` 为准；README 至少给出两种得到正确 UTF-8 文件的方法；人工验收两种方法各检查一次 | §2 步骤 6；§5.1 Windows 场景 B 拆成 B1（`cmd /c`）、B2（PowerShell 7.4+）及判定条件；风险 R6；§9 |
+
+上一轮（第一轮退回意见，5 条意见与 1 项决定）的改动位置如下，本版保留：
+
+| 第一轮退回意见 | 修改位置 |
 | --- | --- |
 | 1. 类型写法在 3.8 上导入即报错 | §1“最低版本”；§2 步骤 1 静态检查；§3.2 签名与模块头；风险 R4 |
 | 2. 管道提前关闭 | §3.1 新增一行；§3.2 `cli.main`、`cli.run`；§5 测试 |
@@ -51,7 +58,16 @@
 | 4 | `docs/acceptance/ac1-todo.txt` | 人工验收用的输入文件，内容与 AC1 相同：`买牛奶`、`交水费`、`写周报` 三行，UTF-8、无 BOM、LF 结尾（Windows 上被 Git 转成 CRLF 也不影响结果，FR-008） | §5.1；退回意见 4 |
 | 4 | `scripts/check_ac1_output.py` | 人工验收用的检查脚本：参数是重定向得到的文件路径；检查文件开头没有 `EF BB BF`、能按 UTF-8 严格解码、内容与 `1. 买牛奶\n2. 交水费\n3. 写周报\n` 逐字节相同；全部满足时打印“通过”并以 0 退出，否则逐项打印“不通过：<哪一项>”并以 1 退出。端到端用例也用它检查一次 Linux 上的重定向结果，保证脚本本身是对的 | §5.1；AC3、AC-012；退回意见 4 |
 | 5 | `deploy/Dockerfile`、`.dockerignore` | 平台部署声明要求的承载镜像（见 §4、风险 R1） | 平台约束 |
-| 6 | `README.md` | 在现有项目名下追加：**前提**（需要 Python 3.8 或更新版本）；**三种系统各自的安装方法与版本检查**（Windows：推荐从 python.org 下载安装程序，它会同时装上 `py` 启动器，用 `py --version` 检查；也可以从 Microsoft Store 安装 “Python 3.x”，这种安装没有 `py`，文中的 `py` 一律换成 `python`，用 `python --version` 检查；macOS：从 python.org 下载安装程序，或 `brew install python`，用 `python3 --version` 检查；Linux：用发行版的包管理器，例如 `sudo apt install python3`、`sudo dnf install python3`，用 `python3 --version` 检查；显示的版本号不低于 3.8 即可）；获得工具（拷贝 `todo-md.pyz`，或在源码目录运行 `python3 scripts/build_pyz.py` 生成 `dist/todo-md.pyz`）；用法；退出状态；示例；**保存为文件**（macOS、Linux 和 Windows 的 cmd 直接用 `> todo.md`；Windows PowerShell 5.1 的 `>` 会把内容改存为 UTF-16，请改用 `cmd /c "py todo-md.pyz todo.txt > todo.md"`，见风险 R6） | US-001、US-002；R3 决定 |
+| 6 | `README.md` | 在现有项目名下追加：**前提**（需要 Python 3.8 或更新版本）；**三种系统各自的安装方法与版本检查**（Windows：推荐从 python.org 下载安装程序，它会同时装上 `py` 启动器，用 `py --version` 检查；也可以从 Microsoft Store 安装 “Python 3.x”，这种安装没有 `py`，文中的 `py` 一律换成 `python`，用 `python --version` 检查；macOS：从 python.org 下载安装程序，或 `brew install python`，用 `python3 --version` 检查；Linux：用发行版的包管理器，例如 `sudo apt install python3`、`sudo dnf install python3`，用 `python3 --version` 检查；显示的版本号不低于 3.8 即可）；获得工具（拷贝 `todo-md.pyz`，或在源码目录运行 `python3 scripts/build_pyz.py` 生成 `dist/todo-md.pyz`）；用法；退出状态；示例；**保存为文件或交给其他程序**（见下方要点） | US-001、US-002；R3 决定；第二轮决定 |
+
+README“保存为文件或交给其他程序”一段写成下面的要点（措辞可调，要点不能少）：
+
+- macOS、Linux，以及 Windows 的 cmd：直接用 `py todo-md.pyz todo.txt > todo.md`（macOS、Linux 用 `python3`）保存；用 `|` 交给其他程序也得到原样的 UTF-8。
+- **注意（Windows PowerShell 5.1，即 Windows 10/11 默认的 PowerShell）**：在它里面用 `>` 保存，或用管道把输出交给其他程序（`| Out-File`、`| Set-Content`，或接另一个外部程序）时，**中文会乱码**。原因是 PowerShell 5.1 先按控制台编码（简体中文系统上是代码页 936）把工具写出的 UTF-8 字节当作 GBK 解码，再按自己的编码写出；得到的文件换编码打开也恢复不了。在终端里直接看结果不受影响。
+- 在 Windows 上得到正确 UTF-8 文件的方法（照着做即可）：
+  1. 用 cmd 执行重定向：`cmd /c "py todo-md.pyz todo.txt > todo.md"`。这一句在 PowerShell 5.1 里也能直接用；需要接管道时同样把整条命令放进 `cmd /c "…"` 中。
+  2. 改用 PowerShell 7.4 或更新版本（`pwsh`，可从 Microsoft Store 或 `winget install Microsoft.PowerShell` 安装，用 `$PSVersionTable.PSVersion` 检查版本）：它的 `>`、以及把输出接给另一个外部程序的 `|`，对外部程序的输出原样保留字节，直接用 `py todo-md.pyz todo.txt > todo.md` 即可。（接给 `Out-File`、`Set-Content` 等 PowerShell 命令时仍会重新解码，不要这样用。）
+- 检查保存结果：用 VS Code 等编辑器打开 `todo.md`，编码显示 “UTF-8”（不是 “UTF-8 with BOM” 或 “UTF-16”），中文正常。
 
 ## 3. 接口契约
 
@@ -164,24 +180,29 @@
 2. 取得本交付的仓库检出，在仓库根目录生成工具：Windows 运行 `py scripts\build_pyz.py`，macOS、Linux 运行 `python3 scripts/build_pyz.py`，得到 `dist/todo-md.pyz`。
 3. 输入文件用仓库中的 `docs/acceptance/ac1-todo.txt`（与 AC1 相同：`买牛奶`、`交水费`、`写周报` 三行）。不要用编辑器另存，以免改变编码。
 4. Windows 额外条件：系统区域为“中文（简体，中国）”；在要使用的终端里运行 `chcp`，记下显示的代码页（预期为 `936`），**不要**事先运行 `chcp 65001`。
+5. Windows 额外准备（场景 B2 用）：按 README 装好 PowerShell 7.4 或更新版本，打开 `pwsh` 运行 `$PSVersionTable.PSVersion`，记下版本号（不低于 7.4）；在 Windows PowerShell 5.1 中运行 `$PSVersionTable.PSVersion`，记下版本号（预期 5.1）。
 
 **步骤与命令**
 
 | 系统 | 终端 | 场景 A：直接在默认终端运行 | 场景 B：重定向到文件并检查 |
 | --- | --- | --- | --- |
-| Windows 10/11 | 系统默认终端（Windows 11 为 Windows Terminal 中的 Windows PowerShell；Windows 10 为控制台窗口中的 Windows PowerShell），另在 cmd 中再执行一次场景 A | `py dist\todo-md.pyz docs\acceptance\ac1-todo.txt`，然后看退出状态：PowerShell 中 `echo $LASTEXITCODE`，cmd 中 `echo %errorlevel%` | `cmd /c "py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out.md"`，然后 `py scripts\check_ac1_output.py out.md`（重定向用 cmd 的原因见风险 R6） |
+| Windows 10/11 | 系统默认终端（Windows 11 为 Windows Terminal 中的 Windows PowerShell；Windows 10 为控制台窗口中的 Windows PowerShell），另在 cmd 中再执行一次场景 A | `py dist\todo-md.pyz docs\acceptance\ac1-todo.txt`，然后看退出状态：PowerShell 中 `echo $LASTEXITCODE`，cmd 中 `echo %errorlevel%` | 两种方法各一次（与 README 给出的两种方法相同，原因见风险 R6）：**B1**：在默认终端的 Windows PowerShell 5.1 中执行 `cmd /c "py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out-cmd.md"`，然后 `py scripts\check_ac1_output.py out-cmd.md`；**B2**：在 PowerShell 7.4+（`pwsh`）中执行 `py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out-pwsh.md`，然后 `py scripts\check_ac1_output.py out-pwsh.md` |
 | macOS | “终端”（Terminal.app），默认的 zsh | `python3 dist/todo-md.pyz docs/acceptance/ac1-todo.txt`，然后 `echo $?` | `python3 dist/todo-md.pyz docs/acceptance/ac1-todo.txt > out.md`，然后 `python3 scripts/check_ac1_output.py out.md` |
 | Linux | 桌面发行版自带的默认终端（例如 GNOME Terminal） | 同 macOS | 同 macOS |
 
 **判定通过的条件（每种系统都要满足）**
 
 - 场景 A：终端里恰好显示三行 `1. 买牛奶`、`2. 交水费`、`3. 写周报`，汉字与标点是原字符（没有 `涔`、`?`、方框之类的乱码，也没有缺字）；退出状态为 `0`。Windows 上 PowerShell 和 cmd 两次都要满足。
-- 场景 B：检查脚本打印“通过”并以 0 结束，即 `out.md` 开头没有 BOM、按 UTF-8 解码成功、内容与 `1. 买牛奶\n2. 交水费\n3. 写周报\n` 逐字节相同（三种系统得到的文件因此也彼此相同）。可选：用 VS Code 打开 `out.md`，右下角显示 “UTF-8”（不是 “UTF-8 with BOM”）。
+- 场景 B：检查脚本打印“通过”并以 0 结束，即得到的文件开头没有 BOM、按 UTF-8 解码成功、内容与 `1. 买牛奶\n2. 交水费\n3. 写周报\n` 逐字节相同（各系统、各方法得到的文件因此也彼此相同）。Windows 上 B1、B2 两次都要满足。可选：用 VS Code 打开文件，右下角显示 “UTF-8”（不是 “UTF-8 with BOM”）。
 - 任一条不满足即该系统不通过。
 
-**记入验收意见的内容**：每种系统写明操作系统及版本、终端与 shell、Python 版本、（Windows）代码页；场景 A、场景 B 各自“通过/不通过”；不通过时附终端截图和检查脚本的输出。
+**记入验收意见的内容**：每种系统写明操作系统及版本、终端与 shell（Windows 另写 PowerShell 5.1 和 7.x 的版本号）、Python 版本、（Windows）代码页；场景 A、场景 B（Windows 为 B1、B2）各自“通过/不通过”；不通过时附终端截图和检查脚本的输出。另附下面参考记录的结果。
 
-**作为参考记录、不作为判定条件**：Windows 上在 PowerShell 中直接执行 `py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out-ps.md` 再用检查脚本检查，记下结果，用来证实或推翻风险 R6 的假设。
+**作为参考记录、不作为判定条件**（技术负责人已决定 Windows 上的重定向以 cmd 的 `>` 为准，见风险 R6）：在 Windows PowerShell 5.1 中分别执行下面三条，再对每个得到的文件运行 `py scripts\check_ac1_output.py <文件>`，记下检查脚本的输出（预期“不通过”，中文乱码），用来核实 README 中的提示：
+
+- 用 `>`：`py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out-ps-redirect.md`
+- 用管道交给 PowerShell 命令：`py dist\todo-md.pyz docs\acceptance\ac1-todo.txt | Out-File out-ps-pipe-cmdlet.md`
+- 用管道交给另一个外部程序（用 Python 把收到的字节原样写进文件）：`py dist\todo-md.pyz docs\acceptance\ac1-todo.txt | py -c "import sys; open('out-ps-pipe-ext.md','wb').write(sys.stdin.buffer.read())"`
 
 ## 6. 开发者命令（`.ai-delivery/features/002-v1/runtime/deployment.json`）
 
@@ -208,7 +229,7 @@
   - 不用 3.9 及以后才有的标准库 API，例如 `str.removeprefix`/`removesuffix`、`functools.cache`、`zoneinfo`、`pathlib.Path.is_relative_to` 等；
   - 不调用 `typing.get_type_hints()`（会在 3.8 上对注解字符串求值）。
 - **R5 规格观察（不需要退回）。** 规格只把 LF、CRLF 列为分行，没有提到单独的 CR 和 Unicode 行分隔符。按“领域术语”的定义，计划把它们当作普通文字保留（§1）。这类字符原样留在列表项里时，终端显示可能会错乱，但规格对此有明确定义，所以只记录、不改动。
-- **R6 Windows PowerShell 5.1 的 `>` 重定向会重新编码输出（待验证的假设，工具本身无法控制）。** 依据：Windows PowerShell 5.1 中，外部程序的输出经过 PowerShell 按控制台编码（代码页 936）解码成字符串，`>` 再按 `Out-File` 的默认编码（UTF-16LE，带 BOM）写入文件；PowerShell 7.4 起 `>` 对外部程序改为原样保留字节。本环境没有 Windows，无法实测。影响：在 Windows 11 默认终端（Windows PowerShell）里用 `> todo.md` 保存时，得到的文件不是 UTF-8，与 spec FR-015 第一条和 AC-012“重定向得到的文件是 UTF-8、不带 BOM”的字面要求不符，但原因在 shell 而不在工具写出的字节。做法：§5.1 用 cmd 做重定向，判定的是工具写出的字节；README 提示 PowerShell 5.1 用户改用 `cmd /c "…> todo.md"`；§5.1 另把 PowerShell 中的结果作为参考记录。**这是规格层面的观察**：spec 没有说明“重定向”指哪种 shell。若产品负责人认为必须在 Windows PowerShell 5.1 中直接用 `>` 也得到 UTF-8 文件，只能由工具自己写文件（例如增加输出文件参数），这与人的答案 Q1“输出到标准输出”冲突，需要退回规格，由技术负责人在批准时决定；本计划不自行改变。
+- **R6 在 Windows PowerShell 5.1 中用 `>` 重定向或用管道交给其他程序时，中文会乱码（工具本身无法控制；已决定：接受收窄）。** 依据：Windows PowerShell 5.1 把外部程序的输出按控制台编码（`[Console]::OutputEncoding`，简体中文系统上是代码页 936）解码成字符串，所以工具写出的 UTF-8 字节被当作 GBK 解码，在这一步中文就已经乱码；之后 `>`（即 `Out-File`，UTF-16LE 带 BOM）、`| Out-File`、`| Set-Content` 再按各自的编码写出，接另一个外部程序时按 `$OutputEncoding` 重新编码。得到的文件换编码打开也恢复不了。PowerShell 7.4 起，外部程序输出用 `>` 重定向到文件或用 `|` 接给另一个外部程序时原样保留字节（接给 PowerShell 命令时仍会解码）。本环境没有 Windows，无法实测；结论来自技术负责人审查意见和 PowerShell 的文档说明，由 §5.1 的参考记录核实。影响：在 Windows 10/11 默认的 Windows PowerShell 5.1 中用 `> todo.md` 或管道时，结果与 spec FR-015 和 AC-012“重定向或管道得到 UTF-8、不带 BOM”的字面要求不符，但原因在 shell，不在工具写出的字节；在终端里直接显示（场景 A）不受影响。**决定（技术负责人，第二轮退回意见）**：接受收窄，AC-012 中 Windows 上“重定向到文件”的判定以 cmd 中的 `>` 为准；工具自己写文件与人的答案 Q1 冲突，不做。条件与落实：README 写明“中文会乱码”（`>` 与管道写在同一条提示里），并给出两种照着做就能得到正确 UTF-8 文件的方法——`cmd /c "py todo-md.pyz todo.txt > todo.md"`（在 PowerShell 5.1 中也能直接用）和改用 PowerShell 7.4 或更新版本（§2 步骤 6）；§5.1 场景 B 按这两种方法各检查一次（B1、B2），PowerShell 5.1 下用 `>` 和用管道的结果作为参考记录。
 
 ## 8. 拆分建议
 
@@ -218,4 +239,4 @@
 
 - 不做规格之外的能力。为满足平台约束而加的承载镜像（R1）不是产品能力。
 - `docs/acceptance/ac1-todo.txt` 和 `scripts/check_ac1_output.py` 只用于人工验收（§5.1），不是产品能力，也不随 `.pyz` 分发。
-- 比规格做窄的地方只有一处：AC-012 中 Windows 上“重定向到文件”的判定，在 cmd 中用 `>` 进行，不以 Windows PowerShell 5.1 的 `>` 为准（风险 R6）。原因是 PowerShell 5.1 会重新编码外部程序的输出，工具无法控制；若产品负责人不接受，按 R6 处理。
+- 比规格做窄的地方只有一处（技术负责人已在第二轮退回意见中决定接受）：AC-012 中 Windows 上“重定向到文件”的判定以 cmd 中的 `>` 为准（另以 PowerShell 7.4+ 的 `>` 检查一次），不以 Windows PowerShell 5.1 的 `>` 或管道为准（风险 R6）。原因是 PowerShell 5.1 会按代码页 936 重新解码外部程序的输出，中文乱码，工具无法控制；README 给出在 Windows 上得到正确 UTF-8 文件的两种方法。
