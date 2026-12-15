@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "stepId": "spec",
+  "result": "done",
+  "summary": "按退回意见修订规格：新增 FR-015 规定标准输出固定为不带 BOM 的 UTF-8，终端显示不乱码，并据此重写 AC3、AC-012 的判定方式；在领域术语中统一定义“空白”（半角空格、制表符、全角空格 U+3000），FR-006、FR-007、AC3、AC-005 都引用这一定义；GBK 等其他输入编码与多文件处理改为已决定不纳入。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/spec.md"
+  ]
+}
