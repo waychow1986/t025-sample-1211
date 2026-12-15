@@ -2,12 +2,23 @@
 
 依据：已确认意图第 2 版、`spec.md`（按退回意见修订后的版本，含 FR-015 与“空白”的统一定义）。项目没有 `.ai-delivery/system-current.md`，仓库中只有 `README.md`，本次全部为新建。
 
+本版按技术负责人“批准编码计划”的退回意见修订（5 条意见与 1 项决定），改动位置如下：
+
+| 退回意见 | 修改位置 |
+| --- | --- |
+| 1. 类型写法在 3.8 上导入即报错 | §1“最低版本”；§2 步骤 1 静态检查；§3.2 签名与模块头；风险 R4 |
+| 2. 管道提前关闭 | §3.1 新增一行；§3.2 `cli.main`、`cli.run`；§5 测试 |
+| 3. 不认识的选项指明第几个参数 | §3.1 参数表与参数检查顺序；§5 测试 |
+| 4. Windows、macOS 的人工验收场景 | §5.1（新增）；§2 步骤 4；风险 R2、R6 |
+| 5. 没有读取权限的单元测试 | §5 AC-009 行 |
+| 决定：接受“先装好 Python 3.8+” | §2 步骤 6（README 内容）；风险 R3 |
+
 ## 1. 总体做法与关键决定
 
 | 决定 | 做法 | 理由（指回需求） |
 | --- | --- | --- |
 | 实现语言 | Python 3，只用标准库，零第三方依赖 | 三平台都能运行（FR-013、Q3）；不联网（FR-012），安装和测试都不需要下载任何包；Agent Pod 预装 Python 3.12，可以直接实测。 |
-| 最低版本 | Python 3.8 及以上 | 3.6 起 Windows 控制台输出走宽字符接口（PEP 528），是 FR-015“终端不乱码”的前提；3.8 是目前各系统常见安装的下限。代码不使用 3.9 及以后的语法，由静态检查按 3.8 语法解析来把关（见 §6）。 |
+| 最低版本 | Python 3.8 及以上 | 3.6 起 Windows 控制台输出走宽字符接口（PEP 528），是 FR-015“终端不乱码”的前提；3.8 是目前各系统常见安装的下限（技术负责人已接受这一前提，见 R3）。代码不使用 3.9 及以后的语法；**每个 `.py` 文件的第一条语句（文档字符串之后）都是 `from __future__ import annotations`**，使 `list[str]` 这类注解在 3.8 上不在导入时求值；注解以外的地方不写 `list[str]`、`X \| Y` 这类 3.9/3.10 才能在运行时求值的类型写法。前者由静态检查强制，后者由代码评审核对（§2 步骤 1、风险 R4）。 |
 | 分发形态 | 标准库 `zipapp` 打成单文件 `todo-md.pyz`，用 `python3 todo-md.pyz <文件>`（Windows 用 `py todo-md.pyz <文件>`）运行；也可以在源码目录用 `python3 -m todo_md <文件>` 运行 | 满足前置条件“已安装本工具”的最简单做法：拷一个文件就算装好，不需要构建后端，也不需要包管理器。 |
 | 命令名 | `todo-md` | 用法提示和错误提示的前缀；规格把措辞交给编码自定（spec 第 50 行）。 |
 | 读取方式 | 一次性按字节读入整个文件，校验并解码成功后，才生成整段输出 | 失败时标准输出不会出现半截列表（FR-009、不变量“不会出现输出了一半的列表”）。 |
@@ -29,16 +40,18 @@
 | 步骤 | 文件（全部新建，`README.md` 除外） | 内容 | 对应 |
 | --- | --- | --- | --- |
 | 1 | `.gitignore` | 忽略 `__pycache__/`、`*.pyc`、`*.pyz`、`dist/` | 卫生 |
-| 1 | `scripts/static_check.py` | 静态检查：按 Python 3.8 语法（`ast.parse(..., feature_version=(3, 8))`）解析给定目录下的全部 `.py` 文件，再用 `compile()` 编译一遍；有任何错误就以非零退出，并指出是哪个文件、哪一行 | 最低版本决定 |
+| 1 | `scripts/static_check.py` | 静态检查：按 Python 3.8 语法（`ast.parse(..., feature_version=(3, 8))`）解析给定目录下的全部 `.py` 文件，再用 `compile()` 编译一遍；并检查每个文件的第一条语句（跳过模块文档字符串）是 `from __future__ import annotations`，缺少时报错。有任何错误就以非零退出，并指出是哪个文件、哪一行 | 最低版本决定；退回意见 1 |
 | 1 | `scripts/build_pyz.py` | 用 `zipapp.create_archive` 把 `src/` 打成 `.pyz`，排除 `__pycache__`，入口为 `todo_md.cli:run`，解释器行为 `/usr/bin/env python3`。参数是输出路径，缺省为 `dist/todo-md.pyz` | 分发形态 |
 | 2 | `src/todo_md/__init__.py`、`src/todo_md/__main__.py` | 包、`python -m todo_md` 入口（调用 `cli.run()`） | FR-001 |
 | 2 | `src/todo_md/core.py` | 纯函数：解码、分行、去空白、跳过空行、编号、渲染（契约见 §3.2） | FR-004～FR-008、FR-010；AC1、AC2、AC3、AC-005、AC-006、AC-007、AC-010 |
 | 2 | `tests/__init__.py`、`tests/unit/__init__.py`、`tests/unit/test_core.py` | `core` 的单元测试（先写测试） | 同上 |
 | 3 | `src/todo_md/cli.py` | 解析参数，检查并读取文件，把错误写到标准错误，用字节写出结果，设置退出状态（契约见 §3.1） | FR-001～FR-003、FR-009、FR-011、FR-012、FR-014、FR-015；AC4、AC-008、AC-009、AC-011 |
-| 3 | `tests/unit/test_cli.py` | 调用 `cli.main(argv, stdout_bytes, stderr)`，在临时目录里造文件。读取中途出错的情况用一个读到一半就抛 `OSError` 的文件对象模拟（公开入口无法稳定造出这种情况） | 同上，另含“读取过程中出错” |
-| 4 | `tests/e2e/__init__.py`、`tests/e2e/test_cli_e2e.py` | 端到端：先用 `scripts/build_pyz.py` 在 `TMPDIR` 中构建 `.pyz`，再以子进程按真实用法运行，对标准输出的原始字节、标准错误和退出状态逐条断言（见 §5） | AC1～AC4、AC-005～AC-012（Linux 部分） |
+| 3 | `tests/unit/test_cli.py` | 调用 `cli.main(argv, out, err)`，`out` 用 `io.BytesIO`，`err` 用 `io.StringIO`，在临时目录里造文件。三种公开入口无法稳定造出的情况用模拟：读取中途出错（读到一半就抛 `OSError` 的文件对象）；没有读取权限（打开文件时抛 `PermissionError`，见 §5 AC-009 行）；标准输出被关闭（`flush` 抛 `BrokenPipeError` 的字节流） | 同上，另含退回意见 2、3、5 |
+| 4 | `tests/e2e/__init__.py`、`tests/e2e/test_cli_e2e.py` | 端到端：先用 `scripts/build_pyz.py` 在 `TMPDIR` 中构建 `.pyz`，再以子进程按真实用法运行，对标准输出的原始字节、标准错误和退出状态逐条断言（见 §5），含“标准输出接到读端已关闭的管道” | AC1～AC4、AC-005～AC-012（Linux 部分）；退回意见 2 |
+| 4 | `docs/acceptance/ac1-todo.txt` | 人工验收用的输入文件，内容与 AC1 相同：`买牛奶`、`交水费`、`写周报` 三行，UTF-8、无 BOM、LF 结尾（Windows 上被 Git 转成 CRLF 也不影响结果，FR-008） | §5.1；退回意见 4 |
+| 4 | `scripts/check_ac1_output.py` | 人工验收用的检查脚本：参数是重定向得到的文件路径；检查文件开头没有 `EF BB BF`、能按 UTF-8 严格解码、内容与 `1. 买牛奶\n2. 交水费\n3. 写周报\n` 逐字节相同；全部满足时打印“通过”并以 0 退出，否则逐项打印“不通过：<哪一项>”并以 1 退出。端到端用例也用它检查一次 Linux 上的重定向结果，保证脚本本身是对的 | §5.1；AC3、AC-012；退回意见 4 |
 | 5 | `deploy/Dockerfile`、`.dockerignore` | 平台部署声明要求的承载镜像（见 §4、风险 R1） | 平台约束 |
-| 6 | `README.md` | 在现有项目名下追加：安装（拷贝 `.pyz`，要求 Python 3.8+）、用法、退出状态、示例 | US-001、US-002 |
+| 6 | `README.md` | 在现有项目名下追加：**前提**（需要 Python 3.8 或更新版本）；**三种系统各自的安装方法与版本检查**（Windows：推荐从 python.org 下载安装程序，它会同时装上 `py` 启动器，用 `py --version` 检查；也可以从 Microsoft Store 安装 “Python 3.x”，这种安装没有 `py`，文中的 `py` 一律换成 `python`，用 `python --version` 检查；macOS：从 python.org 下载安装程序，或 `brew install python`，用 `python3 --version` 检查；Linux：用发行版的包管理器，例如 `sudo apt install python3`、`sudo dnf install python3`，用 `python3 --version` 检查；显示的版本号不低于 3.8 即可）；获得工具（拷贝 `todo-md.pyz`，或在源码目录运行 `python3 scripts/build_pyz.py` 生成 `dist/todo-md.pyz`）；用法；退出状态；示例；**保存为文件**（macOS、Linux 和 Windows 的 cmd 直接用 `> todo.md`；Windows PowerShell 5.1 的 `>` 会把内容改存为 UTF-16，请改用 `cmd /c "py todo-md.pyz todo.txt > todo.md"`，见风险 R6） | US-001、US-002；R3 决定 |
 
 ## 3. 接口契约
 
@@ -56,16 +69,18 @@
 | 恰好一个参数，且是 `-h` 或 `--help` | 显示帮助 | 用法说明 | 无 | 0 |
 | 没有参数 | 立即报错，不读标准输入 | 无 | `todo-md: 错误：未指定待办文件` 和用法行 | 2 |
 | `--` 之后，或去掉选项后，有两个及以上文件参数 | 报错 | 无 | `todo-md: 错误：只能指定一个待办文件（收到 N 个）` 和用法行 | 2 |
-| 参数 `-`（出现在 `--` 之前） | 报错，不读标准输入 | 无 | `todo-md: 错误：不支持从标准输入读取，请指定一个待办文件` 和用法行 | 2 |
-| 其他以 `-` 开头的参数（出现在 `--` 之前） | 报错，不回显参数原值 | 无 | `todo-md: 错误：不支持选项参数；文件名以 - 开头时请写在 -- 之后` 和用法行 | 2 |
+| 参数 `-`（出现在 `--` 之前） | 报错，不读标准输入 | 无 | `todo-md: 错误：第 N 个参数：不支持从标准输入读取，请指定一个待办文件` 和用法行 | 2 |
+| 其他以 `-` 开头的参数（出现在 `--` 之前） | 报错，只写位置，不回显参数原值 | 无 | `todo-md: 错误：第 N 个参数是不支持的选项；文件名以 - 开头时请写在 -- 之后` 和用法行 | 2 |
 | 文件不存在 | 报错 | 无 | `todo-md: 错误：无法读取文件“<路径>”：文件不存在` | 1 |
 | 路径是目录 | 报错 | 无 | `todo-md: 错误：无法读取文件“<路径>”：这是一个目录` | 1 |
 | 路径存在，但不是普通文件（设备、管道等） | 先用 `os.stat` 判断，**不打开**这类路径，所以不会阻塞 | 无 | `todo-md: 错误：无法读取文件“<路径>”：不是普通文件` | 1 |
 | 没有读取权限 | 报错 | 无 | `todo-md: 错误：无法读取文件“<路径>”：没有读取权限` | 1 |
 | 读取过程中出现其他 `OSError` | 报错，原因只写错误类别（`strerror`），不写文件内容 | 无 | `todo-md: 错误：无法读取文件“<路径>”：读取出错（<系统给出的原因>）` | 1 |
 | 文件内容不是有效的 UTF-8 | 报错，不写出错字节的值或位置附近的内容 | 无 | `todo-md: 错误：无法读取文件“<路径>”：不是有效的 UTF-8 文本` | 1 |
+| 写标准输出时读端已关闭（例如接 `\| head -c 0`，或下游程序先退出） | 停止输出；按 Python 官方文档（`signal` 模块说明中 “Note on SIGPIPE”）的做法，把标准输出改指向空设备，使解释器退出时的再次刷新不再出错 | 不再写入 | 无（不打印堆栈，也不出现 “Exception ignored … BrokenPipeError”） | 1 |
 
 - 用法行：`用法：todo-md [--] <待办文件>`。
+- **参数检查顺序**（退回意见 3）：从左到右检查 `--` 之前的参数，遇到第一个 `-` 或其他以 `-` 开头的参数（`-h`/`--help` 只在“恰好一个参数”时有效，其余情况也按不支持的选项处理）就报错并停止，提示里的 N 是它在命令行参数中的位置（不含程序名，从 1 开始，`--` 本身也计数）；全部通过后，再按文件参数的个数判断“未指定”或“多个”。例：`todo-md a.txt --verbose` 提示“第 2 个参数是不支持的选项”。
 - `<路径>` 按使用者给出的写法原样显示（FR-009 要求指明文件，FR-014 允许显示路径）。错误提示中不出现文件内容（FR-014、AC-009）。
 - 每次运行只写一条错误提示（再加用法行），并且只写到标准错误（FR-011）。
 - 以上错误提示的措辞是自定事项，实现报告中按最终措辞列出。验收只依据“写到标准错误、指明文件或参数、说明原因、退出状态非零、标准输出为空”来判定。
@@ -76,7 +91,9 @@
 - 第 k 行（k 从 1 开始）是 `"{k}. {第 k 条待办}"` 加 LF。编号后面是一个英文句点和一个半角空格。最后一行同样以 LF 结尾。列表前后不加标题或空行。
 - 没有待办时，输出 0 个字节。
 
-### 3.2 内部模块契约（`src/todo_md/core.py`，供单元测试使用）
+### 3.2 内部模块契约（`src/todo_md/core.py`、`src/todo_md/cli.py`，供单元测试使用）
+
+两个模块（以及仓库中其他所有 `.py` 文件）开头都是 `from __future__ import annotations`，所以下表签名里的 `list[str]` 只作为注解字符串保存，在 Python 3.8 上导入时不会求值、不会报 `TypeError`（退回意见 1）。
 
 | 函数 | 输入 | 输出 / 异常 | 规则 |
 | --- | --- | --- | --- |
@@ -85,8 +102,8 @@
 | `WHITESPACE = " \t　"` | — | — | spec“领域术语 · 空白”的唯一定义，FR-006 和 FR-007 共用这一个常量（A-6） |
 | `extract_items(text: str) -> list[str]` | 文本 | 待办列表 | 对每行做 `line.strip(WHITESPACE)`，结果为空的跳过，其余按原顺序保留，中间的空白不动（FR-004、FR-006、FR-007、AC-005） |
 | `render_markdown(items: list[str]) -> str` | 待办列表 | Markdown 文本 | 按 §3.1“输出格式”拼接，不做转义（FR-005、AC-010） |
-| `cli.main(argv, out: BinaryIO, err: TextIO) -> int` | 参数（不含程序名），标准输出的字节流，标准错误 | 退出状态 | 按 §3.1 处理；成功时只调用一次 `out.write(bytes)` |
-| `cli.run() -> NoReturn` | — | — | 用 `sys.argv[1:]`、`sys.stdout.buffer`、`sys.stderr` 调用 `main`，再以它的返回值退出。写标准输出时遇到 `BrokenPipeError`（例如接 `| head`）不打印堆栈，以 1 退出 |
+| `cli.main(argv, out: BinaryIO, err: TextIO) -> int` | 参数（不含程序名），标准输出的字节流，标准错误 | 退出状态；标准输出被关闭时让 `BrokenPipeError` 原样抛出，不在 `main` 里吞掉，也不向 `err` 写任何内容 | 按 §3.1 处理；成功且有内容时只调用一次 `out.write(bytes)`，**紧接着调用 `out.flush()`**，两者在同一个 `try` 范围内（这个 `try` 在 `run` 里，见下一行），保证写到管道的错误在这里发生，而不是推迟到解释器退出时 |
+| `cli.run() -> NoReturn` | — | — | 在一个 `try` 中用 `sys.argv[1:]`、`sys.stdout.buffer`、`sys.stderr` 调用 `main`（`main` 内部完成 write 与 flush）。捕获 `BrokenPipeError` 时：`devnull = os.open(os.devnull, os.O_WRONLY)`，`os.dup2(devnull, sys.stdout.fileno())`，退出状态取 1；最后 `sys.exit(退出状态)`。不打印堆栈（退回意见 2；做法已在本环境用一次性脚本验证：只 write 不 flush 时退出状态为 120 并打印 “Exception ignored”，按本做法退出状态为 1、标准错误为空） |
 
 ## 4. 依赖与部署声明
 
@@ -116,6 +133,7 @@
 | 测试身份 | 无（`testIdentities` 不声明） |
 | 公开观察点 | 只有三个：标准输出的**原始字节**、标准错误的文本、退出状态（取值见 §3.1：0、1、2） |
 | 端到端用例怎么运行 | 在仓库的全新检出中执行 §6 的 `functionalTests` 命令，不需要事先安装任何东西。用例先用 `scripts/build_pyz.py` 在 `TMPDIR` 中构建 `.pyz`，再用当前的 `python3` 以子进程运行它。用例之间互不依赖，可以重复执行，不访问测试环境中的容器（本产品没有可以访问的服务） |
+| 人工验收 | Windows、macOS（以及 Linux 默认终端里的显示）按 §5.1 执行，由产品负责人在验收时执行，结果记入验收意见 |
 
 **验收标准与证明方式：**
 
@@ -128,11 +146,42 @@
 | AC-005 | 只含半角空格、只含制表符、只含全角空格、三者混合的行都被跳过；首尾的全角空格被去掉；行中间的空白保留；首尾的 U+00A0 保留 | `WHITESPACE` 常量和 `extract_items` |
 | AC-006 | 同样三行分别用 LF、CRLF、最后一行无换行三种写法，输出字节完全相同，且不含 `\r` | `split_lines` |
 | AC-007 | 空文件、只有空行（含只有空白的行）的文件：输出 0 字节，退出状态为 0 | `extract_items` |
-| AC-008 | 不给参数、给两个文件：子进程的标准输入接一个**永不结束的管道**，并设 5 秒超时，断言工具立即退出、退出状态非零、标准输出为空 | `cli.main` |
-| AC-009 | 目录、权限 000 的文件、非 UTF-8 文件（例如 GBK 编码的“买牛奶”）：退出状态非零，标准输出为空，标准错误指明路径和原因，且不含文件中的文字。以 root 运行时无法造出“没有权限”，权限用例会以 `skipTest` 注明并显示在输出中；当前 Pod 以 UID 10001 运行 | `cli.main`，另含“读取中途出错”的模拟 |
+| AC-008 | 不给参数、给两个文件：子进程的标准输入接一个**永不结束的管道**，并设 5 秒超时，断言工具立即退出、退出状态非零、标准输出为空 | `cli.main`：另含不认识的选项（退回意见 3）——`["a.txt", "--secret-xyz"]` 的标准错误含“第 2 个参数”和“不支持的选项”，**不含** `secret-xyz`，退出状态 2，`out` 为空；`["-"]` 的标准错误含“第 1 个参数”；`["--", "-x"]` 把 `-x` 当作文件名 |
+| AC-009 | 目录、权限 000 的文件、非 UTF-8 文件（例如 GBK 编码的“买牛奶”）：退出状态非零，标准输出为空，标准错误指明路径和原因，且不含文件中的文字。以 root 运行时无法造出“没有权限”，权限用例会以 `skipTest` 注明并显示在输出中；当前 Pod 以 UID 10001 运行 | `cli.main`：“读取中途出错”的模拟；**“没有读取权限”的模拟（退回意见 5，不依赖运行用户）**——在临时目录造一个真实的普通文件（让 `os.stat` 判断通过），用 `unittest.mock.patch("todo_md.cli.open", side_effect=PermissionError(13, "Permission denied"), create=True)` 让打开文件时抛权限错误，断言 `err` 含该路径和“没有读取权限”、返回值非零、`out.getvalue() == b""`。为让这条模拟生效，`cli` 用内置 `open(path, "rb")` 打开文件 |
+| 标准输出被关闭（§3.1 最后一行，退回意见 2） | 用 `os.pipe()` 造一个管道并**先关掉读端**，把写端作为子进程的标准输出，用 AC1 的输入运行：断言退出状态为 1、标准错误为空（不含 `Traceback`、`Exception ignored`、`BrokenPipeError`）。本用例不依赖时序，结果是确定的 | `cli.main`：`out` 的 `write` 正常、`flush` 抛 `BrokenPipeError` 时，`main` 把这个异常抛出，`err` 为空 |
+| 人工验收脚本自检（§5.1） | 在 Linux 上把 AC1 的输出重定向到临时文件，用 `scripts/check_ac1_output.py` 检查，断言打印“通过”、退出状态 0；再给它一个带 BOM 的文件和一个 GBK 文件，断言打印“不通过”、退出状态 1 | — |
 | AC-010 | `*重要*`、`# 标题` 原样输出；运行前后输入文件的字节和修改时间都不变 | `render_markdown` |
 | AC-011 | 成功时标准输出只有列表项；失败时列表项不出现在标准输出中，错误提示只在标准错误中 | `cli.main` |
-| AC-012 | 用 `LC_ALL=C`、`LANG=C`、`PYTHONIOENCODING=gbk`、`PYTHONUTF8=0` 运行，输出的字节与 AC1 完全相同（证明输出不随区域和编码设置改变）。**Windows、macOS 上的运行结果，以及三种系统默认终端里的显示效果，在平台的 Linux 环境中做不了**，见风险 R2 | — |
+| AC-012 | 用 `LC_ALL=C`、`LANG=C`、`PYTHONIOENCODING=gbk`、`PYTHONUTF8=0` 运行，输出的字节与 AC1 完全相同（证明输出不随区域和编码设置改变）。**Windows、macOS 上的运行结果，以及三种系统默认终端里的显示效果，在平台的 Linux 环境中做不了**，改由 §5.1 的人工验收场景证明，见风险 R2 | — |
+
+### 5.1 人工验收场景：三种系统上的运行、终端显示与重定向（AC3 终端部分、AC-012）
+
+平台的 Linux 环境证明不了的部分，按下面的场景人工执行。**由产品负责人在验收（第 11 步）时执行，结果记入验收意见。** 三种系统各执行一次，互不依赖。
+
+**准备（每种系统各一次）**
+
+1. 电脑上已按 README 装好 Python 3.8 或更新版本（Windows 用 python.org 的安装程序，以便使用 `py`）：Windows 运行 `py --version`，macOS、Linux 运行 `python3 --version`，记下显示的版本号（不低于 3.8）。
+2. 取得本交付的仓库检出，在仓库根目录生成工具：Windows 运行 `py scripts\build_pyz.py`，macOS、Linux 运行 `python3 scripts/build_pyz.py`，得到 `dist/todo-md.pyz`。
+3. 输入文件用仓库中的 `docs/acceptance/ac1-todo.txt`（与 AC1 相同：`买牛奶`、`交水费`、`写周报` 三行）。不要用编辑器另存，以免改变编码。
+4. Windows 额外条件：系统区域为“中文（简体，中国）”；在要使用的终端里运行 `chcp`，记下显示的代码页（预期为 `936`），**不要**事先运行 `chcp 65001`。
+
+**步骤与命令**
+
+| 系统 | 终端 | 场景 A：直接在默认终端运行 | 场景 B：重定向到文件并检查 |
+| --- | --- | --- | --- |
+| Windows 10/11 | 系统默认终端（Windows 11 为 Windows Terminal 中的 Windows PowerShell；Windows 10 为控制台窗口中的 Windows PowerShell），另在 cmd 中再执行一次场景 A | `py dist\todo-md.pyz docs\acceptance\ac1-todo.txt`，然后看退出状态：PowerShell 中 `echo $LASTEXITCODE`，cmd 中 `echo %errorlevel%` | `cmd /c "py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out.md"`，然后 `py scripts\check_ac1_output.py out.md`（重定向用 cmd 的原因见风险 R6） |
+| macOS | “终端”（Terminal.app），默认的 zsh | `python3 dist/todo-md.pyz docs/acceptance/ac1-todo.txt`，然后 `echo $?` | `python3 dist/todo-md.pyz docs/acceptance/ac1-todo.txt > out.md`，然后 `python3 scripts/check_ac1_output.py out.md` |
+| Linux | 桌面发行版自带的默认终端（例如 GNOME Terminal） | 同 macOS | 同 macOS |
+
+**判定通过的条件（每种系统都要满足）**
+
+- 场景 A：终端里恰好显示三行 `1. 买牛奶`、`2. 交水费`、`3. 写周报`，汉字与标点是原字符（没有 `涔`、`?`、方框之类的乱码，也没有缺字）；退出状态为 `0`。Windows 上 PowerShell 和 cmd 两次都要满足。
+- 场景 B：检查脚本打印“通过”并以 0 结束，即 `out.md` 开头没有 BOM、按 UTF-8 解码成功、内容与 `1. 买牛奶\n2. 交水费\n3. 写周报\n` 逐字节相同（三种系统得到的文件因此也彼此相同）。可选：用 VS Code 打开 `out.md`，右下角显示 “UTF-8”（不是 “UTF-8 with BOM”）。
+- 任一条不满足即该系统不通过。
+
+**记入验收意见的内容**：每种系统写明操作系统及版本、终端与 shell、Python 版本、（Windows）代码页；场景 A、场景 B 各自“通过/不通过”；不通过时附终端截图和检查脚本的输出。
+
+**作为参考记录、不作为判定条件**：Windows 上在 PowerShell 中直接执行 `py dist\todo-md.pyz docs\acceptance\ac1-todo.txt > out-ps.md` 再用检查脚本检查，记下结果，用来证实或推翻风险 R6 的假设。
 
 ## 6. 开发者命令（`.ai-delivery/features/002-v1/runtime/deployment.json`）
 
@@ -151,10 +200,15 @@
 ## 7. 风险
 
 - **R1 平台的部署模型与本地命令行工具不匹配。** 证据：`runtime/candidate.md` 要求 `services` 至少一项，并在部署后检查服务健康；而本产品按需求原文“只在本机运行”，没有服务。做法：声明一个只承载工具、主进程为 `sleep infinity` 的镜像（§4.2）。端到端用例在平台执行环境的检出中直接运行工具，不经过这个容器。这个容器不是产品的一部分。技术负责人如果认为本交付应该跳过测试环境部署，可以在批准时改为别的做法，产品代码不受影响。
-- **R2 跨平台的验收（AC-012，以及 FR-015 中“终端显示不乱码”）在平台上只能部分证明。** 证据：Agent Pod、部署前验证和独立核验都只在 Linux 上运行（`runtime/agent-pod.md`）；`.github/**` 是受保护的路径，不能加 Windows/macOS 的 CI。平台上能证明的部分：输出字节不随 `LC_ALL`、`PYTHONIOENCODING` 改变（§5 AC-012 行）；逻辑只操作字节和 `str`，不调用任何与系统有关的接口（`os.linesep`、`locale` 等），由代码评审核对。**待验证的假设**：在 Windows 默认终端（conhost / Windows Terminal，代码页 936）中，CPython ≥3.6 会把写入 `sys.stdout.buffer` 的 UTF-8 字节转成 `WriteConsoleW` 调用（PEP 528），中文显示为原字符。这一项预计在第 9 步被判为 `test-gap`，在验收（G4）时由产品负责人决定是否接受。建议在 Windows（简体中文、代码页 936）和 macOS 上各手工执行一次 README 中的示例：直接运行，以及 `> out.md` 后用支持 UTF-8 的编辑器打开。**假设不成立时的后备做法**：在 `cli.run()` 中检测到 Windows 控制台时，用 `ctypes` 调用 `WriteConsoleW` 写出文本，重定向时的行为不变。这只是实现层面的修改，不改变契约。
-- **R3 使用者必须先装好 Python 3.8+。** 这是本计划选定的技术做法带来的前提，spec 的前置条件只写了“已安装本工具”。macOS、Linux 通常自带或很容易装上 Python 3；Windows 需要从 python.org 或 Microsoft Store 安装。如果要求“不装运行环境、双击即用的单个可执行文件”，那就需要按平台分别打包（例如 PyInstaller，要联网下载构建工具，还要在三种系统上分别构建），超出了最简做法，也超出了本环境能验证的范围，建议作为后续交付另提。
-- **R4 Python 3.8 的兼容性只能靠静态检查保证。** 本环境只有 Python 3.12。`scripts/static_check.py` 按 3.8 语法解析，能拦住新语法，但拦不住 3.9 及以后才有的标准库 API（例如 `str.removeprefix`）。实现时只使用 3.8 已有的 API，由代码评审核对。
+- **R2 跨平台的验收（AC-012，以及 FR-015 中“终端显示不乱码”）在平台上只能部分证明。** 证据：Agent Pod、部署前验证和独立核验都只在 Linux 上运行（`runtime/agent-pod.md`）；`.github/**` 是受保护的路径，不能加 Windows/macOS 的 CI。平台上能证明的部分：输出字节不随 `LC_ALL`、`PYTHONIOENCODING` 改变（§5 AC-012 行）；逻辑只操作字节和 `str`，不调用任何与系统有关的接口（`os.linesep`、`locale` 等），由代码评审核对。**待验证的假设**：在 Windows 默认终端（conhost / Windows Terminal，代码页 936）中，CPython ≥3.6 会把写入 `sys.stdout.buffer` 的 UTF-8 字节转成 `WriteConsoleW` 调用（PEP 528），中文显示为原字符。这一项预计在第 9 步被判为 `test-gap`，在验收时由产品负责人按 §5.1 的人工验收场景执行并记入验收意见。**假设不成立时的后备做法**：在 `cli.run()` 中检测到 Windows 控制台时，用 `ctypes` 调用 `WriteConsoleW` 写出文本，重定向时的行为不变。这只是实现层面的修改，不改变契约。
+- **R3 使用者必须先装好 Python 3.8+（已决定：接受）。** 这是本计划选定的技术做法带来的前提，spec 的前置条件只写了“已安装本工具”。技术负责人在退回意见中决定接受这一前提，本次不做按平台打包的单个可执行文件（作为后续交付）。落实方式：README 写明这个前提、三种系统各自的安装方法和检查版本的命令（§2 步骤 6）。
+- **R4 Python 3.8 的兼容性只能靠静态检查和代码评审保证。** 本环境只有 Python 3.12，测试在 3.12 上运行，发现不了只在 3.8 上出现的错误。静态检查能拦住的：3.9 及以后的语法（按 3.8 语法解析）、缺少 `from __future__ import annotations` 的文件。**代码评审要逐项核对的**：
+  - 不用 3.9 才支持的类型写法：注解以外的地方（类型别名赋值、`isinstance`、`cast`、默认值、基类等）不出现 `list[...]`、`dict[...]`、`tuple[...]`、`set[...]`、`type[...]`、`collections.abc.*[...]`；需要在运行时求值的类型一律用 `typing.List` 等；
+  - 不用 3.10 才支持的 `X | Y` 联合类型（注解以外）和 `match` 语句（后者静态检查也会拦）；
+  - 不用 3.9 及以后才有的标准库 API，例如 `str.removeprefix`/`removesuffix`、`functools.cache`、`zoneinfo`、`pathlib.Path.is_relative_to` 等；
+  - 不调用 `typing.get_type_hints()`（会在 3.8 上对注解字符串求值）。
 - **R5 规格观察（不需要退回）。** 规格只把 LF、CRLF 列为分行，没有提到单独的 CR 和 Unicode 行分隔符。按“领域术语”的定义，计划把它们当作普通文字保留（§1）。这类字符原样留在列表项里时，终端显示可能会错乱，但规格对此有明确定义，所以只记录、不改动。
+- **R6 Windows PowerShell 5.1 的 `>` 重定向会重新编码输出（待验证的假设，工具本身无法控制）。** 依据：Windows PowerShell 5.1 中，外部程序的输出经过 PowerShell 按控制台编码（代码页 936）解码成字符串，`>` 再按 `Out-File` 的默认编码（UTF-16LE，带 BOM）写入文件；PowerShell 7.4 起 `>` 对外部程序改为原样保留字节。本环境没有 Windows，无法实测。影响：在 Windows 11 默认终端（Windows PowerShell）里用 `> todo.md` 保存时，得到的文件不是 UTF-8，与 spec FR-015 第一条和 AC-012“重定向得到的文件是 UTF-8、不带 BOM”的字面要求不符，但原因在 shell 而不在工具写出的字节。做法：§5.1 用 cmd 做重定向，判定的是工具写出的字节；README 提示 PowerShell 5.1 用户改用 `cmd /c "…> todo.md"`；§5.1 另把 PowerShell 中的结果作为参考记录。**这是规格层面的观察**：spec 没有说明“重定向”指哪种 shell。若产品负责人认为必须在 Windows PowerShell 5.1 中直接用 `>` 也得到 UTF-8 文件，只能由工具自己写文件（例如增加输出文件参数），这与人的答案 Q1“输出到标准输出”冲突，需要退回规格，由技术负责人在批准时决定；本计划不自行改变。
 
 ## 8. 拆分建议
 
@@ -163,4 +217,5 @@
 ## 9. 范围与收窄
 
 - 不做规格之外的能力。为满足平台约束而加的承载镜像（R1）不是产品能力。
-- 本计划没有比规格做窄的地方。
+- `docs/acceptance/ac1-todo.txt` 和 `scripts/check_ac1_output.py` 只用于人工验收（§5.1），不是产品能力，也不随 `.pyz` 分发。
+- 比规格做窄的地方只有一处：AC-012 中 Windows 上“重定向到文件”的判定，在 cmd 中用 `>` 进行，不以 Windows PowerShell 5.1 的 `>` 为准（风险 R6）。原因是 PowerShell 5.1 会重新编码外部程序的输出，工具无法控制；若产品负责人不接受，按 R6 处理。
