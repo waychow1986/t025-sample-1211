@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "stepId": "ai-review",
+  "result": "done",
+  "summary": "首次代码审查：没有阻断问题；实现与规格、已批准的编码计划一致，每条验收标准都有在实现改坏时会失败的测试；另记两条不阻断的观察项。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/.state/results/NR-DLV-20261211-EF9F0422789B-0027.json"
+  ],
+  "review": {
+    "mode": "final",
+    "conclusion": "首次审查，没有阻断问题。\n\n缺陷：读了核心模块与命令行入口的全部代码。失败路径都先判断、一次读入全部字节、解码成功后才写出，失败时标准输出为空，不会出现半截列表；先用文件状态判断类型，设备和管道不打开，不会阻塞；“空白”只在一个常量里定义，跳过空行和去首尾空白共用它；只把 LF、CRLF 当作分行；输出先编码成 UTF-8 字节再写入标准输出的字节层，写入和刷新之后，在入口的同一个异常处理范围内处理读端关闭，按官方文档的做法把标准输出改指向空设备，并以 1 退出。没有找到读代码才能看出的功能错误。\n\n测试核对：AC1、AC2 由单元测试“SuccessTest.test_ac1 / test_ac2”和端到端“test_ac1_three_items_in_order / test_ac2_blank_line_skipped_numbering_continuous”逐字节断言；AC3 由端到端“test_ac3_text_matches_trimmed_line_utf8_no_bom”断言没有 BOM、严格按 UTF-8 解码、逐字相同；AC4 由端到端“test_ac4_missing_file”和单元“test_ac4_missing”断言退出状态、标准输出为空、提示含路径和原因；AC-005 到 AC-011 各有对应的单元或端到端用例（空白定义含全角空格与不换行空格、三种换行写法、空文件、标准输入永不结束时不等待、目录与权限与非 UTF-8 且提示不含待办文字、特殊字符不转义且输入文件的字节和修改时间不变、重定向时只有列表项）；AC-012 在 Linux 上由“test_ac012_output_bytes_independent_of_locale_and_encoding”证明输出不随区域和编码设置改变，Windows、macOS 部分按编码计划的人工验收场景在验收时执行。逐条设想去掉校验、不清空输出、去掉开头 BOM 处理、改坏编号或空白定义，都有断言会失败；没有为了通过而放宽或删除的测试。退回意见要求的“没有读取权限”的模拟、“第几个参数”且不回显原值、写入后刷新时读端关闭，都有对应测试。\n\n安全：没有任何连接信息、密钥或凭据；错误提示只含路径和原因，不含文件内容；不联网，不写文件。\n\n与规格和编码计划的一致性：改动的文件、命令行契约、退出状态、依赖声明（空）、部署声明（只是承载镜像）、开发者命令都与编码计划一致；三项非实质的补充（多一条源码目录运行的端到端用例、检查脚本多报一项 UTF-16、镜像构建后自检并删去源码）已写进实现报告；自定事项（退出状态、提示措辞、中间一级不是目录时按“文件不存在”提示、参数规则、帮助、分行与 BOM、标准错误的处理方式）都已列出。所有文件都按 Python 3.8 的要求写，没有用到 3.9 及以后才有的类型写法或标准库接口。规格的“受影响的已有功能”为无，没有改动已有的持续集成或部署脚本。端到端用例自己造数据、自己清理、互不依赖，命令写在功能测试命令中；本产品没有服务地址。没有界面，不需要截图。",
+    "items": [],
+    "findings": [
+      {
+        "ownerStep": "implement",
+        "title": "Windows 上下游提前关闭管道时可能报 OSError 而不是 BrokenPipeError，入口没有捕获",
+        "text": "命令行入口只捕获 BrokenPipeError。CPython 在 Windows 上向读端已关闭的管道写入或刷新时，有时抛出的是 errno 为 22 的 OSError（Python 已知问题 bpo-35754），不是 BrokenPipeError。触发条件：在 Windows 上把较长的输出接给一个提前退出的程序。可观察的后果：打印异常堆栈，可能再出现“Exception ignored”，与编码计划命令行契约最后一行“不打印堆栈”不一致。规格没有要求这一行为，Linux 上的测试已证明契约成立，Windows 也只能人工验收，因此记为观察项；如需处理，可以在入口对 Windows 上的 EINVAL 按同样方式处理。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "functional-defect",
+        "proof": "src/todo_md/cli.py:138-145 只有 except BrokenPipeError；参见 CPython bpo-35754。"
+      },
+      {
+        "ownerStep": "implement",
+        "title": "帮助里的保存示例照着输入不能运行，也没有提 Windows PowerShell 5.1 的乱码",
+        "text": "帮助的最后一行是“保存为文件：todo-md todo.txt > todo.md”。工具是以 python3 todo-md.pyz（Windows 为 py todo-md.pyz）的方式运行的，没有安装名为 todo-md 的命令，照着输入会提示找不到命令；在 Windows PowerShell 5.1 中改成正确的命令照做，得到的文件中文会乱码（编码计划风险 R6）。README 已写明正确的做法，这里只影响帮助里的示例，不影响验收标准，记为观察项。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "other",
+        "proof": "src/todo_md/cli.py:22"
+      }
+    ]
+  }
+}
