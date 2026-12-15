@@ -1,0 +1,17 @@
+{
+  "developerValidationCommands": {
+    "staticAnalysis": [
+      "PYTHONPYCACHEPREFIX=\"${TMPDIR:-/tmp}/todo-md-pycache\" python3 scripts/static_check.py src tests scripts"
+    ],
+    "build": [
+      "python3 scripts/build_pyz.py \"${TMPDIR:-/tmp}/todo-md-build/todo-md.pyz\"",
+      "python3 \"${TMPDIR:-/tmp}/todo-md-build/todo-md.pyz\" --help"
+    ],
+    "developerTests": [
+      "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m unittest discover -s tests/unit -t . -v"
+    ],
+    "functionalTests": [
+      "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/e2e -t . -v"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "写出编码计划：用 Python 3.8+ 标准库实现 todo-md 命令行工具，打包为 zipapp 单文件，输出固定按 UTF-8 字节写入标准输出；命令行契约（参数、输出格式、错误提示、退出状态 0/1/2）写到字段级；没有外部依赖；为满足平台部署流程只声明一个承载镜像；Windows、macOS 上的验证列为风险，由验收时人工确认。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/plan.md",
+    ".ai-delivery/features/002-v1/runtime/deployment.json",
+    "docs/dependencies.json",
+    "docs/deployment.json"
+  ],
+  "narrowings": []
+}
