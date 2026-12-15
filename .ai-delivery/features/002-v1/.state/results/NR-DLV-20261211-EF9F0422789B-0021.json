@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "stepId": "implement",
+  "result": "done",
+  "summary": "按批准的编码计划完成全部 6 步（core/cli、静态检查与打包脚本、端到端用例、人工验收输入文件与检查脚本、承载镜像、README），接口契约未改动。在本环境（Linux，Python 3.12.3）按 runtime/deployment.json 实际运行并全部通过：staticAnalysis（13 个文件，约 0.04 秒）、build（构建 .pyz 并运行 --help，约 0.06 秒）、developerTests（43 个单元测试，约 0.09 秒）、functionalTests（19 个端到端用例，约 0.85 秒，含标准输出读端已关闭、无读取权限的真实用例）；另确认去掉 dup2 后读端已关闭用例会失败（退出状态 120）。未运行：integrationTests（计划不设置，无外部集成）、容器镜像构建（本环境无 Docker/Podman，仅在临时目录模拟了镜像内的构建命令）、Windows/macOS 上的运行与终端显示（按 plan.md §5.1 由产品负责人验收时人工执行）；均未在测试环境验证。",
+  "asks": [],
+  "outputs": [
+    ".gitignore",
+    ".dockerignore",
+    "README.md",
+    "scripts/static_check.py",
+    "scripts/build_pyz.py",
+    "scripts/check_ac1_output.py",
+    "src/todo_md/__init__.py",
+    "src/todo_md/__main__.py",
+    "src/todo_md/core.py",
+    "src/todo_md/cli.py",
+    "tests/__init__.py",
+    "tests/unit/__init__.py",
+    "tests/unit/test_core.py",
+    "tests/unit/test_cli.py",
+    "tests/e2e/__init__.py",
+    "tests/e2e/test_cli_e2e.py",
+    "docs/acceptance/ac1-todo.txt",
+    "deploy/Dockerfile",
+    ".ai-delivery/features/002-v1/reports/implementation.md"
+  ]
+}
