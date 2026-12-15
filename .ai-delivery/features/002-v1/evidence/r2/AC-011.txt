@@ -1,0 +1,30 @@
+# AC-011 核验记录（2026-12-15T06:36:04Z）
+工具：/aidh/images/todo-md/app/todo-md.pyz（sha256 05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60）
+运行方式：/tmp/qa/todo-md（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）
+
+输入文件 todo.txt（30 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0a e5 86 99 e5 91 a8 e6 8a a5 0a
+
+## 运行：成功时重定向：sh -c 'todo-md todo.txt > ok.md'
+终端（shell 的标准输出）：b''
+终端（标准错误，即使用者在终端看到的）：'exit=0\n'
+ok.md 39 字节：b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 文件内容恰为 3 行列表项
+  [通过] 终端没有错误提示
+
+## 运行：失败时重定向（文件不存在）：sh -c 'todo-md missing.txt > fail.md'
+终端（shell 的标准输出）：b''
+终端（标准错误，即使用者在终端看到的）：'todo-md: 错误：无法读取文件“missing.txt”：文件不存在\nexit=1\n'
+fail.md 0 字节：b''
+  [通过] 文件为 0 字节（没有列表项、也没有错误提示）
+  [通过] 错误提示显示在终端（标准错误）
+  [通过] 退出状态非零
+
+## 运行：失败时重定向（两个文件）：sh -c 'todo-md todo.txt todo.txt > fail2.md'
+终端（shell 的标准输出）：b''
+终端（标准错误，即使用者在终端看到的）：'todo-md: 错误：只能指定一个待办文件（收到 2 个）\n用法：todo-md [--] <待办文件>\nexit=2\n'
+fail2.md 0 字节：b''
+  [通过] 文件为 0 字节（没有列表项、也没有错误提示）
+  [通过] 错误提示显示在终端（标准错误）
+  [通过] 退出状态非零
+
+本条检查不通过数：0

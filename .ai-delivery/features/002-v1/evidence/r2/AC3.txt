@@ -1,0 +1,29 @@
+# AC3 核验记录（2026-12-15T06:36:03Z）
+工具：/aidh/images/todo-md/app/todo-md.pyz（sha256 05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60）
+运行方式：/tmp/qa/todo-md（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）
+
+输入文件 todo.txt（127 字节）十六进制：e3 80 80 20 e3 80 8c e4 b9 b0 e7 89 9b e5 a5 b6 e3 80 8d ef bc 8c e8 ae b0 e5 be 97 ef bc 81 09 0a 09 e4 ba a4 e6 b0 b4 e8 b4 b9 ef bc 9a 41 20 e5 8c ba e3 80 81 42 20 e5 8c ba e3 80 82 20 0a e5 86 99 e5 91 a8 e6 8a a5 e2 80 94 e2 80 94 e7 ac ac 20 33 20 e5 91 a8 e2 80 a6 e3 80 8a e6 80 bb e7 bb 93 e3 80 8b 0a f0 a0 ae b7 e9 87 8e e5 ae b6 20 f0 9f 98 80 20 c2 bd 20 e2 91 a0 0a
+预期列表项文字（去掉半角空格/制表符/全角空格的首尾空白）：['「买牛奶」，记得！', '交水费：A 区、B 区。', '写周报——第 3 周…《总结》', '𠮷野家 😀 ½ ①']
+
+## 运行：sh -c 'todo-md todo.txt > out.md'（在 /tmp/qa-AC3-_o676_ji）
+shell 输出：'exit=0\n'；标准错误：''
+out.md 132 字节，十六进制：31 2e 20 e3 80 8c e4 b9 b0 e7 89 9b e5 a5 b6 e3 80 8d ef bc 8c e8 ae b0 e5 be 97 ef bc 81 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 ef bc 9a 41 20 e5 8c ba e3 80 81 42 20 e5 8c ba e3 80 82 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 e2 80 94 e2 80 94 e7 ac ac 20 33 20 e5 91 a8 e2 80 a6 e3 80 8a e6 80 bb e7 bb 93 e3 80 8b 0a 34 2e 20 f0 a0 ae b7 e9 87 8e e5 ae b6 20 f0 9f 98 80 20 c2 bd 20 e2 91 a0 0a
+  [通过] 退出状态为 0
+  [通过] 文件开头没有 BOM（EF BB BF）
+  [通过] 按 UTF-8 严格解码成功
+    | 1. 「买牛奶」，记得！
+    | 2. 交水费：A 区、B 区。
+    | 3. 写周报——第 3 周…《总结》
+    | 4. 𠮷野家 😀 ½ ①
+  [通过] 第 1 项文字逐字相同：实际 '「买牛奶」，记得！'
+  [通过] 第 2 项文字逐字相同：实际 '交水费：A 区、B 区。'
+  [通过] 第 3 项文字逐字相同：实际 '写周报——第 3 周…《总结》'
+  [通过] 第 4 项文字逐字相同：实际 '𠮷野家 😀 ½ ①'
+  [通过] 列表项数为 4，编号 1..4
+
+## 运行：在伪终端（pty，LANG=C.UTF-8）中直接运行 todo-md todo.txt，记录终端收到的原始字节
+退出状态：0；终端收到 136 字节，十六进制：31 2e 20 e3 80 8c e4 b9 b0 e7 89 9b e5 a5 b6 e3 80 8d ef bc 8c e8 ae b0 e5 be 97 ef bc 81 0d 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 ef bc 9a 41 20 e5 8c ba e3 80 81 42 20 e5 8c ba e3 80 82 0d 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 e2 80 94 e2 80 94 e7 ac ac 20 33 20 e5 91 a8 e2 80 a6 e3 80 8a e6 80 bb e7 bb 93 e3 80 8b 0d 0a 34 2e 20 f0 a0 ae b7 e9 87 8e e5 ae b6 20 f0 9f 98 80 20 c2 bd 20 e2 91 a0 0d 0a
+  [通过] 终端收到的字节为 UTF-8 原字符（行尾经终端驱动转为 CRLF）：实际 b'1. \xe3\x80\x8c\xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\xe3\x80\x8d\xef\xbc\x8c\xe8\xae\xb0\xe5\xbe\x97\xef\xbc\x81\r\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\xef\xbc\x9aA \xe5\x8c\xba\xe3\x80\x81B \xe5\x8c\xba\xe3\x80\x82\r\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\xe2\x80\x94\xe2\x80\x94\xe7\xac\xac 3 \xe5\x91\xa8\xe2\x80\xa6\xe3\x80\x8a\xe6\x80\xbb\xe7\xbb\x93\xe3\x80\x8b\r\n4. \xf0\xa0\xae\xb7\xe9\x87\x8e\xe5\xae\xb6 \xf0\x9f\x98\x80 \xc2\xbd \xe2\x91\xa0\r\n'
+  [通过] 退出状态为 0
+
+本条检查不通过数：0

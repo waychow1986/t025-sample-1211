@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+"""独立核验第 2 轮：用测试环境部署镜像中的解释器运行镜像中的 /app/todo-md.pyz，
+按 spec.md 的验收标准逐条比对原始字节。用法：python3 -I run_ac.py <证据目录> <AC 编号...>
+每条生成 <证据目录>/<AC>.txt：输入（十六进制）、命令、标准输出原始字节、标准错误、退出状态、预期与判定。"""
+from __future__ import annotations
+
+import hashlib
+import os
+import pty
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+WRAPPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "todo-md")
+PYZ = os.path.join(os.environ["AIDH_SERVICE_TODO_MD_IMAGE_DIR"], "app", "todo-md.pyz")
+
+
+class Log:
+    def __init__(self, path: str, ac: str):
+        self.f = open(path, "w", encoding="utf-8")
+        self.fails = 0
+        self.w(f"# {ac} 核验记录（{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}）")
+        self.w(f"工具：{PYZ}（sha256 {hashlib.sha256(open(PYZ, 'rb').read()).hexdigest()}）")
+        self.w(f"运行方式：{WRAPPER}（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）")
+
+    def w(self, s: str = "") -> None:
+        self.f.write(s + "\n")
+
+    def check(self, name: str, ok: bool, detail: str = "") -> None:
+        if not ok:
+            self.fails += 1
+        self.w(f"  [{'通过' if ok else '不通过'}] {name}" + (f"：{detail}" if detail else ""))
+
+    def close(self) -> int:
+        self.w()
+        self.w(f"本条检查不通过数：{self.fails}")
+        self.f.close()
+        return self.fails
+
+
+def run(log: Log, args, cwd, env_extra=None, stdin=subprocess.DEVNULL, timeout=10, label=""):
+    env = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "TMPDIR": cwd}
+    if env_extra:
+        env.update(env_extra)
+    t0 = time.monotonic()
+    p = subprocess.run([WRAPPER, *args], cwd=cwd, env=env, stdin=stdin,
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+    dt = time.monotonic() - t0
+    log.w()
+    log.w(f"## 运行{('：' + label) if label else ''}")
+    log.w(f"命令（在 {cwd}）：todo-md {' '.join(repr(a) if (not a or ' ' in a) else a for a in args)}")
+    if env_extra:
+        log.w(f"额外环境变量：{env_extra}")
+    log.w(f"退出状态：{p.returncode}；用时 {dt:.2f}s")
+    log.w(f"标准输出 {len(p.stdout)} 字节，十六进制：{p.stdout.hex(' ')}")
+    log.w("标准输出按 UTF-8 显示：")
+    for line in p.stdout.decode("utf-8", "backslashreplace").splitlines(True):
+        log.w("    | " + line.rstrip("\n"))
+    log.w("标准错误：")
+    for line in p.stderr.decode("utf-8", "backslashreplace").splitlines():
+        log.w("    ! " + line)
+    return p, dt
+
+
+def mkfile(log: Log, d: str, name: str, data: bytes) -> str:
+    path = os.path.join(d, name)
+    with open(path, "wb") as f:
+        f.write(data)
+    log.w()
+    log.w(f"输入文件 {name}（{len(data)} 字节）十六进制：{data.hex(' ')}")
+    return path
+
+
+def exp_out(log: Log, p, expected: bytes) -> None:
+    log.w(f"预期标准输出（十六进制）：{expected.hex(' ')}")
+    log.check("标准输出字节与预期逐字节相同", p.stdout == expected,
+              "" if p.stdout == expected else f"实际 {p.stdout!r}")
+
+
+def ac1(log, d):
+    path = mkfile(log, d, "todo.txt", "买牛奶\n交水费\n写周报\n".encode())
+    p, _ = run(log, ["todo.txt"], d)
+    exp_out(log, p, "1. 买牛奶\n2. 交水费\n3. 写周报\n".encode())
+    log.check("恰好 3 行列表项", p.stdout.count(b"\n") == 3)
+    log.check("退出状态为 0", p.returncode == 0)
+    log.check("标准错误为空", p.stderr == b"")
+
+
+def ac2(log, d):
+    mkfile(log, d, "todo.txt", "买牛奶\n\n交水费\n".encode())
+    p, _ = run(log, ["todo.txt"], d, label="规格原例：中间一个空行")
+    exp_out(log, p, "1. 买牛奶\n2. 交水费\n".encode())
+    log.check("退出状态为 0", p.returncode == 0)
+    log.check("没有空的列表项（不出现以 '. ' 结尾或只有编号的行）",
+              all(not l.rstrip().endswith(b".") for l in p.stdout.splitlines()))
+    mkfile(log, d, "todo2.txt", "\n\n买牛奶\n\n\n交水费\n\n写周报\n\n".encode())
+    p, _ = run(log, ["todo2.txt"], d, label="界限：开头、中间连续、结尾多个空行")
+    exp_out(log, p, "1. 买牛奶\n2. 交水费\n3. 写周报\n".encode())
+    log.check("退出状态为 0", p.returncode == 0)
+
+
+def ac3(log, d):
+    src = ["　 「买牛奶」，记得！\t", "\t交水费：A 区、B 区。 ", "写周报——第 3 周…《总结》", "𠮷野家 😀 ½ ①"]
+    mkfile(log, d, "todo.txt", ("\n".join(src) + "\n").encode())
+    want = ["「买牛奶」，记得！", "交水费：A 区、B 区。", "写周报——第 3 周…《总结》", "𠮷野家 😀 ½ ①"]
+    log.w(f"预期列表项文字（去掉半角空格/制表符/全角空格的首尾空白）：{want}")
+    # 像使用者一样经 shell 重定向到文件
+    cmd = f"{WRAPPER} todo.txt > out.md; echo \"exit=$?\""
+    sh = subprocess.run(["sh", "-c", cmd], cwd=d, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+                        stdin=subprocess.DEVNULL, capture_output=True)
+    data = open(os.path.join(d, "out.md"), "rb").read()
+    log.w()
+    log.w(f"## 运行：sh -c 'todo-md todo.txt > out.md'（在 {d}）")
+    log.w(f"shell 输出：{sh.stdout.decode()!r}；标准错误：{sh.stderr.decode()!r}")
+    log.w(f"out.md {len(data)} 字节，十六进制：{data.hex(' ')}")
+    log.check("退出状态为 0", sh.stdout.strip() == b"exit=0")
+    log.check("文件开头没有 BOM（EF BB BF）", not data.startswith(b"\xef\xbb\xbf"))
+    try:
+        text = data.decode("utf-8", "strict")
+        log.check("按 UTF-8 严格解码成功", True)
+    except UnicodeDecodeError as e:
+        log.check("按 UTF-8 严格解码成功", False, str(e))
+        return
+    for line in text.splitlines():
+        log.w("    | " + line)
+    got = [l.split(". ", 1)[1] if ". " in l else None for l in text.split("\n")[:-1]]
+    for i, (g, w_) in enumerate(zip(got, want), 1):
+        log.check(f"第 {i} 项文字逐字相同", g == w_, f"实际 {g!r}")
+    log.check("列表项数为 4，编号 1..4",
+              [l.split(". ", 1)[0] for l in text.split("\n")[:-1]] == ["1", "2", "3", "4"])
+    # 终端（伪终端）中直接运行：标准输出是 tty
+    log.w()
+    log.w("## 运行：在伪终端（pty，LANG=C.UTF-8）中直接运行 todo-md todo.txt，记录终端收到的原始字节")
+    raw, rc = run_in_pty([WRAPPER, "todo.txt"], d, {"LANG": "C.UTF-8", "TERM": "xterm-256color"})
+    open(os.path.join(d, "pty-raw.bin"), "wb").write(raw)
+    log.w(f"退出状态：{rc}；终端收到 {len(raw)} 字节，十六进制：{raw.hex(' ')}")
+    exp = ("".join(f"{i}. {w_}\r\n" for i, w_ in enumerate(want, 1))).encode()
+    log.check("终端收到的字节为 UTF-8 原字符（行尾经终端驱动转为 CRLF）", raw == exp, f"实际 {raw!r}")
+    log.check("退出状态为 0", rc == 0)
+
+
+def run_in_pty(argv, cwd, env_extra, timeout=10):
+    env = {"PATH": "/usr/bin:/bin"}
+    env.update(env_extra)
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.chdir(cwd)
+        os.execve(argv[0], argv, env)
+    out = b""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        r, _, _ = select.select([fd], [], [], 0.2)
+        if r:
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            out += chunk
+        else:
+            wp, st = os.waitpid(pid, os.WNOHANG)
+            if wp:
+                try:
+                    while True:
+                        r, _, _ = select.select([fd], [], [], 0.1)
+                        if not r:
+                            break
+                        c = os.read(fd, 4096)
+                        if not c:
+                            break
+                        out += c
+                except OSError:
+                    pass
+                os.close(fd)
+                return out, os.waitstatus_to_exitcode(st)
+    try:
+        wp, st = os.waitpid(pid, os.WNOHANG)
+        if wp:
+            os.close(fd)
+            return out, os.waitstatus_to_exitcode(st)
+    except ChildProcessError:
+        pass
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+    os.close(fd)
+    return out, "超时（仍在等待）"
+
+
+def ac4(log, d):
+    p, _ = run(log, ["不存在的待办.txt"], d, label="相对路径，文件不存在")
+    err = p.stderr.decode("utf-8", "replace")
+    log.check("退出状态非零", p.returncode != 0, f"{p.returncode}")
+    log.check("标准输出为 0 字节（没有任何列表项）", p.stdout == b"")
+    log.check("错误提示指明该文件", "不存在的待办.txt" in err)
+    log.check("错误提示说明无法读取 / 不存在", "无法读取" in err and "不存在" in err)
+    log.check("只有一条错误提示（标准错误 1 行）", len(err.strip().splitlines()) == 1, f"{len(err.strip().splitlines())} 行")
+    missing = os.path.join(d, "nodir", "x.txt")
+    p, _ = run(log, [missing], d, label="绝对路径，上级目录也不存在")
+    err = p.stderr.decode("utf-8", "replace")
+    log.check("退出状态非零", p.returncode != 0)
+    log.check("标准输出为 0 字节", p.stdout == b"")
+    log.check("错误提示指明该文件", missing in err)
+
+
+def ac005(log, d):
+    lines = ["   ", "\t\t", "　　", " \t　 \t", "　买 牛奶　", "\u00a0交水费\u00a0", " 写\t周　报\t", "　\t 收快递 \t　"]
+    mkfile(log, d, "todo.txt", ("\n".join(lines) + "\n").encode())
+    log.w("各行（repr）：" + "; ".join(repr(l) for l in lines))
+    p, _ = run(log, ["todo.txt"], d)
+    expected = "1. 买 牛奶\n2. \u00a0交水费\u00a0\n3. 写\t周　报\n4. 收快递\n".encode()
+    log.w("预期：前 4 行（只含半角空格 / 只含制表符 / 只含全角空格 / 混合）跳过且不占编号；首尾全角空格、半角空格、制表符去掉；"
+          "行中间的空格、制表符、全角空格保留；首尾 U+00A0 保留")
+    exp_out(log, p, expected)
+    log.check("退出状态为 0", p.returncode == 0)
+    log.check("U+00A0（C2 A0）首尾保留", b"2. \xc2\xa0" in p.stdout and b"\xc2\xa0\n3." in p.stdout)
+
+
+def ac006(log, d):
+    base = ["买牛奶", "交水费", "写周报"]
+    variants = {
+        "lf.txt": "\n".join(base) + "\n",
+        "crlf.txt": "\r\n".join(base) + "\r\n",
+        "lf-nofinal.txt": "\n".join(base),
+        "crlf-nofinal.txt": "\r\n".join(base),
+        "crlf-blank.txt": "买牛奶\r\n\r\n交水费\r\n \r\n写周报\r\n",
+    }
+    outs = {}
+    for name, text in variants.items():
+        mkfile(log, d, name, text.encode())
+        p, _ = run(log, [name], d, label=name)
+        outs[name] = p.stdout
+        log.check("退出状态为 0", p.returncode == 0)
+        log.check("输出不含 \\r（0D）", b"\r" not in p.stdout)
+    expected = "1. 买牛奶\n2. 交水费\n3. 写周报\n".encode()
+    log.w()
+    for name, o in outs.items():
+        log.check(f"{name} 的输出与预期 {expected!r} 相同", o == expected, f"实际 {o!r}")
+
+
+def ac007(log, d):
+    for name, data in [("empty.txt", b""), ("blanks-lf.txt", b"\n\n\n"),
+                       ("blanks-ws.txt", "  \n\t\n　\n \t　\n".encode()), ("blanks-crlf.txt", b"\r\n\r\n"),
+                       ("one-newline.txt", b"\n")]:
+        mkfile(log, d, name, data)
+        p, _ = run(log, [name], d, label=name)
+        log.check("标准输出为 0 字节", p.stdout == b"")
+        log.check("退出状态为 0", p.returncode == 0)
+        log.check("标准错误为空", p.stderr == b"")
+
+
+def ac008(log, d):
+    mkfile(log, d, "a.txt", "买牛奶\n".encode())
+    mkfile(log, d, "b.txt", "交水费\n".encode())
+    # 标准输入接一个永不结束、也不关闭写端的管道
+    r, w = os.pipe()
+    try:
+        p, dt = run(log, [], d, stdin=r, timeout=5, label="不指定文件；标准输入是一直不结束的管道（写端保持打开）")
+    except subprocess.TimeoutExpired:
+        log.check("5 秒内退出（不等待标准输入）", False, "超时")
+        p = None
+    finally:
+        os.close(r)
+        os.close(w)
+    if p:
+        log.check("5 秒内立即退出（不等待标准输入）", dt < 5, f"{dt:.2f}s")
+        log.check("退出状态非零", p.returncode != 0, str(p.returncode))
+        log.check("标准输出为 0 字节", p.stdout == b"")
+        log.check("错误提示说明用法", "用法" in p.stderr.decode("utf-8", "replace"))
+    log.w()
+    log.w("## 运行：不指定文件，在伪终端中运行（模拟使用者在终端里直接敲命令，键盘不输入任何东西）")
+    raw, rc = run_in_pty([WRAPPER], d, {"LANG": "C.UTF-8"}, timeout=5)
+    log.w(f"退出状态：{rc}；终端收到：{raw.decode('utf-8', 'backslashreplace')!r}")
+    log.check("立即退出、非零（不等待键盘输入）", isinstance(rc, int) and rc != 0, str(rc))
+    for args, lab in [(["a.txt", "b.txt"], "指定两个文件"), (["a.txt", "b.txt", "a.txt"], "指定三个文件"),
+                      (["--", "a.txt", "b.txt"], "-- 之后两个文件")]:
+        r, w = os.pipe()
+        try:
+            p, dt = run(log, args, d, stdin=r, timeout=5, label=lab + "；标准输入是不结束的管道")
+        finally:
+            os.close(r)
+            os.close(w)
+        err = p.stderr.decode("utf-8", "replace")
+        log.check("立即退出", dt < 5, f"{dt:.2f}s")
+        log.check("退出状态非零", p.returncode != 0, str(p.returncode))
+        log.check("标准输出为 0 字节（第一个文件的待办也没有输出）", p.stdout == b"")
+        log.check("错误提示说明用法", "用法" in err)
+        log.check("错误提示不含文件中的待办文字", "买牛奶" not in err and "交水费" not in err)
+
+
+def ac009(log, d):
+    os.mkdir(os.path.join(d, "目录"))
+    p, _ = run(log, ["目录"], d, label="指定一个目录")
+    _err_checks(log, p, "目录", "目录")
+    secret = "买牛奶-机密待办"
+    path = mkfile(log, d, "noperm.txt", (secret + "\n").encode())
+    os.chmod(path, 0)
+    log.w(f"已 chmod 000 noperm.txt；当前用户 uid={os.getuid()}（非 root，确实读不了）")
+    p, _ = run(log, ["noperm.txt"], d, label="没有读取权限的文件")
+    _err_checks(log, p, "noperm.txt", "权限", secret)
+    os.chmod(path, 0o600)
+    mkfile(log, d, "gbk.txt", "买牛奶\n交水费\n".encode("gbk"))
+    p, _ = run(log, ["gbk.txt"], d, label="GBK 编码的文件（不是有效 UTF-8）")
+    _err_checks(log, p, "gbk.txt", "UTF-8", "买牛奶")
+    log.check("标准错误不含 GBK 原始字节", "买牛奶".encode("gbk") not in p.stderr)
+    mkfile(log, d, "late-bad.txt", "买牛奶\n交水费\n".encode() + b"\xff\xfe bad\n" + "写周报\n".encode())
+    p, _ = run(log, ["late-bad.txt"], d, label="前两行是有效 UTF-8、第 3 行含无效字节")
+    _err_checks(log, p, "late-bad.txt", "UTF-8", "买牛奶")
+    mkfile(log, d, "utf16.txt", "买牛奶\n".encode("utf-16"))
+    p, _ = run(log, ["utf16.txt"], d, label="UTF-16（带 BOM）的文件")
+    _err_checks(log, p, "utf16.txt", "UTF-8")
+
+
+def _err_checks(log, p, path, reason, secret=None):
+    err = p.stderr.decode("utf-8", "replace")
+    log.check("退出状态非零", p.returncode != 0, str(p.returncode))
+    log.check("标准输出为 0 字节（没有列表项）", p.stdout == b"")
+    log.check(f"错误提示指明该文件（含“{path}”）", path in err)
+    log.check(f"错误提示说明原因（含“{reason}”）", reason in err)
+    if secret:
+        log.check(f"错误提示不含文件中的待办文字（“{secret}”）", secret not in err)
+
+
+def ac010(log, d):
+    text = "*重要*\n# 标题\n1. 已带编号\n- 短横线\n[链接](http://x)\n`代码` _下划线_ <b>粗</b> \\反斜杠\n"
+    path = mkfile(log, d, "todo.txt", text.encode())
+    os.utime(path, (1_700_000_000, 1_700_000_000))
+    st0 = os.stat(path)
+    h0 = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    before = sorted(os.listdir(d))
+    log.w(f"运行前：sha256={h0} mtime_ns={st0.st_mtime_ns} size={st0.st_size} mode={oct(st0.st_mode)}；目录内容 {before}")
+    p, _ = run(log, ["todo.txt"], d)
+    lines = text.splitlines()
+    exp_out(log, p, "".join(f"{i}. {l}\n" for i, l in enumerate(lines, 1)).encode())
+    log.check("退出状态为 0", p.returncode == 0)
+    st1 = os.stat(path)
+    h1 = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    after = sorted(os.listdir(d))
+    log.w(f"运行后：sha256={h1} mtime_ns={st1.st_mtime_ns} size={st1.st_size} mode={oct(st1.st_mode)}；目录内容 {after}")
+    log.check("输入文件字节不变", h0 == h1)
+    log.check("输入文件修改时间不变", st0.st_mtime_ns == st1.st_mtime_ns)
+    log.check("没有在目录中产生其他文件", before == after)
+
+
+def ac011(log, d):
+    mkfile(log, d, "todo.txt", "买牛奶\n交水费\n写周报\n".encode())
+    for lab, cmd in [("成功时重定向", "todo-md todo.txt > ok.md"), ("失败时重定向（文件不存在）", "todo-md missing.txt > fail.md"),
+                     ("失败时重定向（两个文件）", "todo-md todo.txt todo.txt > fail2.md")]:
+        full = cmd.replace("todo-md", WRAPPER, 1)
+        sh = subprocess.run(["sh", "-c", full + '; echo "exit=$?" >&2'], cwd=d,
+                            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, stdin=subprocess.DEVNULL, capture_output=True)
+        out_name = cmd.split("> ")[1]
+        data = open(os.path.join(d, out_name), "rb").read()
+        log.w()
+        log.w(f"## 运行：{lab}：sh -c '{cmd}'")
+        log.w(f"终端（shell 的标准输出）：{sh.stdout!r}")
+        log.w(f"终端（标准错误，即使用者在终端看到的）：{sh.stderr.decode('utf-8','replace')!r}")
+        log.w(f"{out_name} {len(data)} 字节：{data!r}")
+        if lab.startswith("成功"):
+            log.check("文件内容恰为 3 行列表项", data == "1. 买牛奶\n2. 交水费\n3. 写周报\n".encode())
+            log.check("终端没有错误提示", sh.stderr.decode().strip() == "exit=0")
+        else:
+            log.check("文件为 0 字节（没有列表项、也没有错误提示）", data == b"")
+            log.check("错误提示显示在终端（标准错误）", "错误" in sh.stderr.decode("utf-8", "replace"))
+            log.check("退出状态非零", "exit=0" not in sh.stderr.decode())
+
+
+def ac012(log, d):
+    mkfile(log, d, "todo.txt", "买牛奶\n交水费\n写周报\n".encode())
+    expected = "1. 买牛奶\n2. 交水费\n3. 写周报\n".encode()
+    envs = [{}, {"LC_ALL": "C"}, {"LANG": "C"}, {"LANG": "", "LC_ALL": ""}, {"PYTHONIOENCODING": "gbk"},
+            {"PYTHONIOENCODING": "latin-1"}, {"PYTHONUTF8": "0", "LC_ALL": "C"}, {"PYTHONUTF8": "1"},
+            {"LANG": "zh_CN.GBK", "LC_ALL": "zh_CN.GBK"}, {"PYTHONIOENCODING": "utf-16"}]
+    for e in envs:
+        p, _ = run(log, ["todo.txt"], d, env_extra=e, label=f"环境 {e or '默认 LANG=C.UTF-8'}")
+        log.check("输出字节与 AC1 预期完全相同（UTF-8、无 BOM）", p.stdout == expected, f"实际 {p.stdout!r}")
+        log.check("退出状态为 0", p.returncode == 0)
+    log.w()
+    log.w("## 伪终端（LANG=C、LC_ALL=C，模拟非 UTF-8 区域的终端）中直接运行")
+    raw, rc = run_in_pty([WRAPPER, "todo.txt"], d, {"LC_ALL": "C", "LANG": "C"})
+    log.w(f"退出状态 {rc}；终端收到 {raw!r}")
+    log.check("终端收到 UTF-8 原字符", raw == expected.replace(b"\n", b"\r\n"))
+    log.w()
+    log.w("Windows、macOS 上的运行与三种系统默认终端中的显示：核验 Pod 只有 Linux，做不了，见测试报告。")
+
+
+ACS = {"AC1": ac1, "AC2": ac2, "AC3": ac3, "AC4": ac4, "AC-005": ac005, "AC-006": ac006, "AC-007": ac007,
+       "AC-008": ac008, "AC-009": ac009, "AC-010": ac010, "AC-011": ac011, "AC-012": ac012}
+
+if __name__ == "__main__":
+    outdir = sys.argv[1]
+    os.makedirs(outdir, exist_ok=True)
+    total = 0
+    for ac in sys.argv[2:] or list(ACS):
+        d = tempfile.mkdtemp(prefix=f"qa-{ac}-")
+        log = Log(os.path.join(outdir, f"{ac}.txt"), ac)
+        try:
+            ACS[ac](log, d)
+        except Exception as e:  # 记录而不中断其他条目
+            log.check("核验脚本执行", False, f"{type(e).__name__}: {e}")
+        n = log.close()
+        total += n
+        print(f"{ac}: 不通过 {n}")
+        if ac == "AC3":
+            shutil.copy(os.path.join(d, "pty-raw.bin"), os.path.join(outdir, "AC3-pty-raw.bin"))
+        for root, dirs, files in os.walk(d):
+            for x in dirs + files:
+                os.chmod(os.path.join(root, x), 0o700)
+        shutil.rmtree(d)
+    print("合计不通过", total)

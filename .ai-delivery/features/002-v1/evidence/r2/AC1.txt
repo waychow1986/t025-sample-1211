@@ -1,0 +1,22 @@
+# AC1 核验记录（2026-12-15T06:36:03Z）
+工具：/aidh/images/todo-md/app/todo-md.pyz（sha256 05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60）
+运行方式：/tmp/qa/todo-md（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）
+
+输入文件 todo.txt（30 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0a e5 86 99 e5 91 a8 e6 8a a5 0a
+
+## 运行
+命令（在 /tmp/qa-AC1-s6bvwk5a）：todo-md todo.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+预期标准输出（十六进制）：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+  [通过] 标准输出字节与预期逐字节相同
+  [通过] 恰好 3 行列表项
+  [通过] 退出状态为 0
+  [通过] 标准错误为空
+
+本条检查不通过数：0

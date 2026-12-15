@@ -1,0 +1,28 @@
+# AC-010 核验记录（2026-12-15T06:36:04Z）
+工具：/aidh/images/todo-md/app/todo-md.pyz（sha256 05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60）
+运行方式：/tmp/qa/todo-md（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）
+
+输入文件 todo.txt（108 字节）十六进制：2a e9 87 8d e8 a6 81 2a 0a 23 20 e6 a0 87 e9 a2 98 0a 31 2e 20 e5 b7 b2 e5 b8 a6 e7 bc 96 e5 8f b7 0a 2d 20 e7 9f ad e6 a8 aa e7 ba bf 0a 5b e9 93 be e6 8e a5 5d 28 68 74 74 70 3a 2f 2f 78 29 0a 60 e4 bb a3 e7 a0 81 60 20 5f e4 b8 8b e5 88 92 e7 ba bf 5f 20 3c 62 3e e7 b2 97 3c 2f 62 3e 20 5c e5 8f 8d e6 96 9c e6 9d a0 0a
+运行前：sha256=fa82f1f08e8a707af14e5f2295d2d153f0d64b80e28de29d235b6335e464714a mtime_ns=1700000000000000000 size=108 mode=0o100644；目录内容 ['todo.txt']
+
+## 运行
+命令（在 /tmp/qa-AC-010-su6ow5gi）：todo-md todo.txt
+退出状态：0；用时 0.03s
+标准输出 126 字节，十六进制：31 2e 20 2a e9 87 8d e8 a6 81 2a 0a 32 2e 20 23 20 e6 a0 87 e9 a2 98 0a 33 2e 20 31 2e 20 e5 b7 b2 e5 b8 a6 e7 bc 96 e5 8f b7 0a 34 2e 20 2d 20 e7 9f ad e6 a8 aa e7 ba bf 0a 35 2e 20 5b e9 93 be e6 8e a5 5d 28 68 74 74 70 3a 2f 2f 78 29 0a 36 2e 20 60 e4 bb a3 e7 a0 81 60 20 5f e4 b8 8b e5 88 92 e7 ba bf 5f 20 3c 62 3e e7 b2 97 3c 2f 62 3e 20 5c e5 8f 8d e6 96 9c e6 9d a0 0a
+标准输出按 UTF-8 显示：
+    | 1. *重要*
+    | 2. # 标题
+    | 3. 1. 已带编号
+    | 4. - 短横线
+    | 5. [链接](http://x)
+    | 6. `代码` _下划线_ <b>粗</b> \反斜杠
+标准错误：
+预期标准输出（十六进制）：31 2e 20 2a e9 87 8d e8 a6 81 2a 0a 32 2e 20 23 20 e6 a0 87 e9 a2 98 0a 33 2e 20 31 2e 20 e5 b7 b2 e5 b8 a6 e7 bc 96 e5 8f b7 0a 34 2e 20 2d 20 e7 9f ad e6 a8 aa e7 ba bf 0a 35 2e 20 5b e9 93 be e6 8e a5 5d 28 68 74 74 70 3a 2f 2f 78 29 0a 36 2e 20 60 e4 bb a3 e7 a0 81 60 20 5f e4 b8 8b e5 88 92 e7 ba bf 5f 20 3c 62 3e e7 b2 97 3c 2f 62 3e 20 5c e5 8f 8d e6 96 9c e6 9d a0 0a
+  [通过] 标准输出字节与预期逐字节相同
+  [通过] 退出状态为 0
+运行后：sha256=fa82f1f08e8a707af14e5f2295d2d153f0d64b80e28de29d235b6335e464714a mtime_ns=1700000000000000000 size=108 mode=0o100644；目录内容 ['todo.txt']
+  [通过] 输入文件字节不变
+  [通过] 输入文件修改时间不变
+  [通过] 没有在目录中产生其他文件
+
+本条检查不通过数：0

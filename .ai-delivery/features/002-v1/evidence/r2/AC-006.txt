@@ -1,0 +1,81 @@
+# AC-006 核验记录（2026-12-15T06:36:03Z）
+工具：/aidh/images/todo-md/app/todo-md.pyz（sha256 05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60）
+运行方式：/tmp/qa/todo-md（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）
+
+输入文件 lf.txt（30 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0a e5 86 99 e5 91 a8 e6 8a a5 0a
+
+## 运行：lf.txt
+命令（在 /tmp/qa-AC-006-1s9rpd3_）：todo-md lf.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 退出状态为 0
+  [通过] 输出不含 \r（0D）
+
+输入文件 crlf.txt（33 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0d 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0d 0a e5 86 99 e5 91 a8 e6 8a a5 0d 0a
+
+## 运行：crlf.txt
+命令（在 /tmp/qa-AC-006-1s9rpd3_）：todo-md crlf.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 退出状态为 0
+  [通过] 输出不含 \r（0D）
+
+输入文件 lf-nofinal.txt（29 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0a e5 86 99 e5 91 a8 e6 8a a5
+
+## 运行：lf-nofinal.txt
+命令（在 /tmp/qa-AC-006-1s9rpd3_）：todo-md lf-nofinal.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 退出状态为 0
+  [通过] 输出不含 \r（0D）
+
+输入文件 crlf-nofinal.txt（31 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0d 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0d 0a e5 86 99 e5 91 a8 e6 8a a5
+
+## 运行：crlf-nofinal.txt
+命令（在 /tmp/qa-AC-006-1s9rpd3_）：todo-md crlf-nofinal.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 退出状态为 0
+  [通过] 输出不含 \r（0D）
+
+输入文件 crlf-blank.txt（38 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0d 0a 0d 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0d 0a 20 0d 0a e5 86 99 e5 91 a8 e6 8a a5 0d 0a
+
+## 运行：crlf-blank.txt
+命令（在 /tmp/qa-AC-006-1s9rpd3_）：todo-md crlf-blank.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 退出状态为 0
+  [通过] 输出不含 \r（0D）
+
+  [通过] lf.txt 的输出与预期 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n' 相同：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] crlf.txt 的输出与预期 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n' 相同：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] lf-nofinal.txt 的输出与预期 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n' 相同：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] crlf-nofinal.txt 的输出与预期 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n' 相同：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] crlf-blank.txt 的输出与预期 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n' 相同：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+
+本条检查不通过数：0
