@@ -1,0 +1,11 @@
+# 补充探查的步骤（在空的临时目录中执行；T 为 todo-md-wrapper.sh.txt 另存为可执行脚本的路径）
+export LANG=C.UTF-8
+printf '买牛奶\n' > a.txt; printf '\xef\xbb\xbf买牛奶\n交水费\n' > bom.txt; printf '买\r牛奶\n交\x0c水费\n' > cr.txt; printf '%s\n' '-x' > ./-x; mkfifo fifo
+run(){ echo "\$ todo-md $*"; timeout 5 $T "$@" >o.bin 2>e.txt </dev/null; echo "exit=$?"; echo "stdout($(wc -c <o.bin)B): $(od -An -c o.bin | tr -s ' ' | head -3)"; sed 's/^/stderr: /' e.txt; echo; }
+run a.txt --secret-xyz; run --verbose; run -; run a.txt -; run -- -x; run -x; run -h; run --help a.txt; run a.txt -h; run /dev/null; run fifo; run bom.txt; run cr.txt; run a.txt/b
+# 标准输出读端先关闭：
+python3 -I -c "
+import os,subprocess
+r,w=os.pipe(); os.close(r)
+p=subprocess.run(['$T','a.txt'],stdout=w,stderr=subprocess.PIPE,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'}); os.close(w)
+print('exit=',p.returncode,'stderr=',repr(p.stderr.decode()))"

@@ -1,0 +1,13 @@
+// 把伪终端中实际收到的原始字节按 UTF-8 终端的方式解码（CRLF 为换行），在 Chromium 中以等宽终端样式显示并截图
+const { chromium } = require('/usr/lib/node_modules/playwright');
+const fs = require('fs');
+const [raw, out, width] = process.argv.slice(2);
+const text = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(raw)).replace(/\r\n/g, '\n');
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: +width, height: 260 } });
+  await p.setContent(`<body style="margin:0;background:#1e1e1e"><pre style="color:#ddd;font:16px 'WenQuanYi Zen Hei Mono',monospace;padding:12px;margin:0;white-space:pre-wrap">$ todo-md todo.txt\n${esc(text)}$ echo $?\n0</pre></body>`);
+  await p.screenshot({ path: out });
+  await b.close();
+})();

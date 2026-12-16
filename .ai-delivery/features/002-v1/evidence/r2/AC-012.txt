@@ -1,0 +1,142 @@
+# AC-012 核验记录（2026-12-15T06:36:04Z）
+工具：/aidh/images/todo-md/app/todo-md.pyz（sha256 05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60）
+运行方式：/tmp/qa/todo-md（镜像内 ld-linux + 镜像内 python3.12 运行 todo-md.pyz）
+
+输入文件 todo.txt（30 字节）十六进制：e4 b9 b0 e7 89 9b e5 a5 b6 0a e4 ba a4 e6 b0 b4 e8 b4 b9 0a e5 86 99 e5 91 a8 e6 8a a5 0a
+
+## 运行：环境 默认 LANG=C.UTF-8
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'LC_ALL': 'C'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'LC_ALL': 'C'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'LANG': 'C'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'LANG': 'C'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'LANG': '', 'LC_ALL': ''}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'LANG': '', 'LC_ALL': ''}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'PYTHONIOENCODING': 'gbk'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'PYTHONIOENCODING': 'gbk'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'PYTHONIOENCODING': 'latin-1'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'PYTHONIOENCODING': 'latin-1'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'PYTHONUTF8': '0', 'LC_ALL': 'C'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'PYTHONUTF8': '0', 'LC_ALL': 'C'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'PYTHONUTF8': '1'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'PYTHONUTF8': '1'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'LANG': 'zh_CN.GBK', 'LC_ALL': 'zh_CN.GBK'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'LANG': 'zh_CN.GBK', 'LC_ALL': 'zh_CN.GBK'}
+退出状态：0；用时 0.03s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 运行：环境 {'PYTHONIOENCODING': 'utf-16'}
+命令（在 /tmp/qa-AC-012-p0nfyy1n）：todo-md todo.txt
+额外环境变量：{'PYTHONIOENCODING': 'utf-16'}
+退出状态：0；用时 0.04s
+标准输出 39 字节，十六进制：31 2e 20 e4 b9 b0 e7 89 9b e5 a5 b6 0a 32 2e 20 e4 ba a4 e6 b0 b4 e8 b4 b9 0a 33 2e 20 e5 86 99 e5 91 a8 e6 8a a5 0a
+标准输出按 UTF-8 显示：
+    | 1. 买牛奶
+    | 2. 交水费
+    | 3. 写周报
+标准错误：
+  [通过] 输出字节与 AC1 预期完全相同（UTF-8、无 BOM）：实际 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\n'
+  [通过] 退出状态为 0
+
+## 伪终端（LANG=C、LC_ALL=C，模拟非 UTF-8 区域的终端）中直接运行
+退出状态 0；终端收到 b'1. \xe4\xb9\xb0\xe7\x89\x9b\xe5\xa5\xb6\r\n2. \xe4\xba\xa4\xe6\xb0\xb4\xe8\xb4\xb9\r\n3. \xe5\x86\x99\xe5\x91\xa8\xe6\x8a\xa5\r\n'
+  [通过] 终端收到 UTF-8 原字符
+
+Windows、macOS 上的运行与三种系统默认终端中的显示：核验 Pod 只有 Linux，做不了，见测试报告。
+
+本条检查不通过数：0

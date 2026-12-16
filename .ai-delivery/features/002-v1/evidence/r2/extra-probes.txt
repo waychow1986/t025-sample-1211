@@ -1,0 +1,79 @@
+$ todo-md a.txt --secret-xyz
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 2 个参数是不支持的选项；文件名以 - 开头时请写在 -- 之后
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md --verbose
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 1 个参数是不支持的选项；文件名以 - 开头时请写在 -- 之后
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md -
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 1 个参数：不支持从标准输入读取，请指定一个待办文件
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md a.txt -
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 2 个参数：不支持从标准输入读取，请指定一个待办文件
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md -- -x
+exit=0
+stdout(6B):  1 . - x \n
+
+$ todo-md -x
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 1 个参数是不支持的选项；文件名以 - 开头时请写在 -- 之后
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md -h
+exit=0
+stdout(423B):  347 224 250 346 263 225 357 274 232 t o d o - m d
+ [ - - ] < 345 276 205 345 212 236 346 226 207
+ 344 273 266 > \n \n 350 257 273 345 217 226 344 270 200 344
+
+$ todo-md --help a.txt
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 1 个参数是不支持的选项；文件名以 - 开头时请写在 -- 之后
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md a.txt -h
+exit=2
+stdout(0B): 
+stderr: todo-md: 错误：第 2 个参数是不支持的选项；文件名以 - 开头时请写在 -- 之后
+stderr: 用法：todo-md [--] <待办文件>
+
+$ todo-md /dev/null
+exit=1
+stdout(0B): 
+stderr: todo-md: 错误：无法读取文件“/dev/null”：不是普通文件
+
+$ todo-md fifo
+exit=1
+stdout(0B): 
+stderr: todo-md: 错误：无法读取文件“fifo”：不是普通文件
+
+$ todo-md bom.txt
+exit=0
+stdout(26B):  1 . 344 271 260 347 211 233 345 245 266 \n 2 . 
+ 344 272 244 346 260 264 350 264 271 \n
+
+$ todo-md cr.txt
+exit=0
+stdout(28B):  1 . 344 271 260 \r 347 211 233 345 245 266 \n 2 .
+ 344 272 244 \f 346 260 264 350 264 271 \n
+
+$ todo-md a.txt/b
+exit=1
+stdout(0B): 
+stderr: todo-md: 错误：无法读取文件“a.txt/b”：文件不存在
+
+$ todo-md a.txt | (exec 0<&-)  —— 管道读端先关闭
+exit= 1 stderr= ''

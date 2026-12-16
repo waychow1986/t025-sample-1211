@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "按技术负责人的 5 条退回意见和“接受先装 Python 3.8+”的决定修订编码计划：所有模块加 from __future__ import annotations 并由静态检查强制、R4 列出代码评审核对项；标准输出在同一个 try 中 write 后 flush，管道被关闭时改指向空设备并以 1 退出（已用一次性脚本验证），补了单元和端到端测试；不认识的选项提示写出第几个参数、不回显原值；新增三种系统可照做的人工验收场景（§5.1，附输入文件和检查脚本）；补了不依赖运行用户的“没有读取权限”单元测试；README 写明前提、安装方法和版本检查；另把 Windows PowerShell 5.1 重定向会重新编码输出记为风险 R6。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/plan.md",
+    ".ai-delivery/features/002-v1/runtime/deployment.json",
+    "docs/dependencies.json",
+    "docs/deployment.json"
+  ],
+  "narrowings": [
+    "AC-012 中 Windows 上“重定向到文件得到 UTF-8、不带 BOM 的文件”，在人工验收中用 cmd 的 > 判定，不以 Windows PowerShell 5.1 的 > 为准，因为 PowerShell 5.1 会把外部程序的输出重新编码为 UTF-16，工具无法控制（plan.md 风险 R6）。"
+  ]
+}

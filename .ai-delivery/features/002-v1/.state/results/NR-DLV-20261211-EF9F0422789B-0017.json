@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan",
+  "result": "done",
+  "summary": "按技术负责人第二轮退回意见修订编码计划：风险 R6 和 README 改为“Windows PowerShell 5.1 下用 > 或管道时中文会乱码”，并把管道写进同一条提示；按已做出的决定接受收窄（Windows 上的重定向以 cmd 的 > 为准），README 给出两种得到正确 UTF-8 文件的方法（cmd /c \"py todo-md.pyz todo.txt > todo.md\"、改用 PowerShell 7.4+）；人工验收场景 B 在 Windows 上按这两种方法各检查一次（B1、B2），PowerShell 5.1 下用 > 和用管道的结果记为参考记录；其余部分不变。",
+  "asks": [],
+  "outputs": [
+    ".ai-delivery/features/002-v1/plan.md"
+  ],
+  "narrowings": [
+    "AC-012 中 Windows 上“重定向到文件得到 UTF-8、不带 BOM 的文件”，以 cmd 中的 > 判定（另以 PowerShell 7.4+ 的 > 检查一次），不以 Windows PowerShell 5.1 的 > 或管道为准，因为 PowerShell 5.1 会按代码页 936 重新解码外部程序的输出导致中文乱码，工具无法控制；技术负责人已在第二轮退回意见中决定接受，README 给出两种在 Windows 上得到正确 UTF-8 文件的方法（plan.md 风险 R6、§9）。"
+  ]
+}

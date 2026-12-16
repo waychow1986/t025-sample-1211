@@ -1,0 +1,5 @@
+#!/bin/sh
+# 用测试环境部署镜像（只读挂载）中的加载器、库与解释器运行镜像中的 /app/todo-md.pyz
+I="/aidh/images/todo-md"  # 取自 AIDH_SERVICE_TODO_MD_IMAGE_DIR
+exec "$I/lib64/ld-linux-x86-64.so.2" --library-path "$I/lib/x86_64-linux-gnu:$I/usr/lib/x86_64-linux-gnu:$I/usr/local/lib" \
+  "$I/usr/local/bin/python3.12" "$I/app/todo-md.pyz" "$@"

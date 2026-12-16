@@ -1,0 +1,8 @@
+.git
+.ai-delivery
+**/__pycache__
+**/*.pyc
+dist
+*.pyz
+tests
+docs

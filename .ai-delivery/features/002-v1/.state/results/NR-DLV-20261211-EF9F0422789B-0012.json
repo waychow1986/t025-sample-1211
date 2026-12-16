@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "stepId": "coding-plan.review",
+  "result": "done",
+  "summary": "编码计划与规格基本一致：AC1～AC4、AC-005～AC-012 都有对应的实现与证明方式，没有超出规格的产品能力，依赖与部署声明与规格一致；另有 5 条不阻断的观察意见和 1 个交人决定的产品问题。",
+  "asks": [],
+  "outputs": [],
+  "review": {
+    "mode": "plan",
+    "conclusion": "对照已确认意图第 2 版和修订后的规格看，这份编码计划可以批准，没有阻断问题。\n\n符合的地方：验收标准 AC1～AC4、AC-005～AC-012 在计划里都有对应的模块和端到端用例，退回意见里的两处修改（标准输出固定为不带 BOM 的 UTF-8；“空白”统一为半角空格、制表符、全角空格三种字符）计划都照着写了，代码里只用一个常量来定义空白。命令行契约写到了参数、输出格式、错误提示和退出状态这一层，与规格的 FR-001～FR-015 一致。不从标准输入读取、不自己写输出文件、不处理多个文件、不支持 GBK，都和人的决定一致。外部依赖声明为空，与规格“无外部依赖”一致。帮助选项和“--”的用法属于规格允许编码自定的辅助显示，不算超出范围。为了满足平台部署流程加的承载镜像，计划已写明它不是产品能力（风险 R1）。\n\n需要批准人知道的事：在 Windows 和 macOS 上运行（AC-012），以及在终端里直接显示时不乱码（AC3 里关于终端的部分），平台的 Linux 环境证明不了。计划已在风险 R2 里说明，预计要到验收时由人工确认。下面的观察意见都不阻断，供批准时参考。\n\n产品问题，交人决定：按这份计划，使用者必须先装好 Python 3.8 或更新的版本，工具才能运行（风险 R3），而规格的前置条件只写了“已安装本工具”。没有装 Python 的 Windows 使用者拷到工具后会运行不了。是否接受这个前提，请产品负责人决定；提出这个问题不代表需要修改计划。",
+    "items": [
+      {
+        "category": "business",
+        "question": "产品问题，交人决定：使用者必须先装好 Python 3.8 或更新的版本才能运行本工具（编码计划风险 R3），规格的前置条件只写了“已安装本工具”。是否接受这个前提？",
+        "recommended": "接受：在 README 的安装说明里写明需要 Python 3.8 或更新的版本，以及在三种系统上怎么安装；免安装的单文件可执行程序以后另开交付。",
+        "alternatives": [
+          "不接受：本次就要提供三种系统各自免安装、拷贝即可运行的可执行文件（需要联网下载打包工具，并在三种系统上分别构建，本环境验证不了）"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "ownerStep": "coding-plan",
+        "title": "内部模块契约里的类型写法在 Python 3.8 上会导致工具启动失败，静态检查拦不住",
+        "text": "编码计划把最低版本定为 Python 3.8，但“接口契约”一节里 core 模块的函数签名写成 list[str]，例如 split_lines 和 extract_items 的返回值。在 Python 3.8 上，函数定义里的 list[str] 会在导入模块时立即报错（list 在 3.9 之前不能这样写），工具根本起不来，AC1 等所有验收标准都会失败。计划里的静态检查只按 3.8 语法解析，而 list[str] 在语法上是合法的，所以检查能通过，问题却在运行时出现。本环境只有 Python 3.12，测试也发现不了。建议在计划里写明：每个模块开头加 from __future__ import annotations，或者改用 typing.List；并把这一点列进风险 R4 要求代码评审核对的事项。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "functional-defect",
+        "proof": "plan.md 第 84、86、87 行的签名用了 list[str]；第 10、32 行说明静态检查是 ast.parse(..., feature_version=(3, 8)) 加 compile()。在 Python 3.8 上执行 def f() -> list[str]: pass 会抛 TypeError: 'type' object is not subscriptable；ast.parse 带 feature_version=(3, 8) 解析同一段代码不会报错。"
+      },
+      {
+        "ownerStep": "coding-plan",
+        "title": "接管道被提前关闭时，计划的写法达不到它自己写的“不打印堆栈、以 1 退出”",
+        "text": "命令行契约里说，写标准输出遇到管道被关闭（例如接 | head）时，不打印堆栈并以 1 退出。但计划只要求调用一次 out.write，没有要求在同一个异常处理范围内把输出刷新出去。标准输出的字节流带缓冲，输出较短时 write 只写进缓冲区，真正写到管道是在解释器退出时，那时出错不会被捕获：标准错误上会出现“Exception ignored … BrokenPipeError”，退出状态是 120，不是 1。这不违背规格（规格没写这种情况），但和计划自己的契约不一致。建议在计划里写明：write 之后在同一个异常处理范围内调用 flush，出错时按 Python 官方文档的做法把标准输出改指向空设备，然后再以 1 退出。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "functional-defect",
+        "proof": "plan.md 第 88、89 行：main 成功时只调用一次 out.write(bytes)；run 捕获 BrokenPipeError 后以 1 退出。触发条件：输入只有几条待办，运行 python3 todo-md.pyz todo.txt | head -c 0（或读端已关闭的管道）→ 退出时刷新失败，CPython 在关闭时打印“Exception ignored in ... BrokenPipeError”，进程以 120 退出。"
+      },
+      {
+        "ownerStep": "coding-plan",
+        "title": "不认识的选项报错时没有指出是哪个参数",
+        "text": "规格 FR-009 要求错误提示指明是哪个文件或哪个参数出了问题；组织约定也要求指明参数，但不回显参数原值。计划对“其他以 - 开头的参数”的提示是“不支持选项参数；文件名以 - 开头时请写在 -- 之后”，既不回显，也没有给出位置。使用者一次传了好几个参数时，从提示里看不出是哪一个出了问题。建议在提示里写出是第几个参数（例如“第 1 个参数是不支持的选项”），这样既指明了参数，也不回显原值。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "requirement-gap",
+        "proof": "plan.md 第 60 行（命令行契约参数表“其他以 - 开头的参数”一行）；spec.md 第 39 行 FR-009“指明是哪个文件或哪个参数出了问题”。"
+      },
+      {
+        "ownerStep": "coding-plan",
+        "title": "Windows 和 macOS 上的验收只写了“建议手工执行一次”，没有写成可以照着做的验收场景",
+        "text": "AC-012 和 AC3 中“终端显示不乱码”的部分，平台的 Linux 环境做不了，计划在风险 R2 里只建议在 Windows（简体中文、代码页 936）和 macOS 上各手工运行一次 README 的示例。项目宪章要求每项用户可见能力都有可以独立执行的验收场景。目前没有写明具体步骤（用哪种终端、什么输入文件、看什么结果算通过）、由谁在哪一步执行、结果记在哪里，到验收时容易各做各的。建议在计划的“可测性约定”里加一段人工验收场景：给出与 AC1 相同的输入文件内容、三种系统各自要执行的命令（直接运行，以及重定向到文件后检查文件开头没有 BOM、按 UTF-8 打开内容一致），以及判定通过的条件。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "test-evidence",
+        "proof": "plan.md 第 135 行（AC-012 只证明 Linux 部分）与第 154 行（风险 R2 的手工建议）；spec.md 第 125 行 AC3、第 134 行 AC-012；项目宪章“测试与质量”第 1 条。"
+      },
+      {
+        "ownerStep": "coding-plan",
+        "title": "以 root 运行时“没有读取权限”这一项没有其他测试兜底",
+        "text": "AC-009 中“无读取权限的文件”这一项，端到端用例以 root 运行时会跳过；计划给 AC-009 安排的单元测试只模拟了“读取中途出错”，没有模拟“没有权限”。如果独立核验或其他执行环境以 root 运行，这一项就没有任何会失败的测试，把权限错误的识别写错（例如归到“读取出错”或不给原因）也发现不了。建议在 cli.main 的单元测试里加一条：打开文件时抛出权限错误，断言提示里指明路径和“没有读取权限”、退出状态非零、标准输出为空。这条测试不依赖运行用户。",
+        "blocking": false,
+        "severity": "observation",
+        "category": "test-evidence",
+        "proof": "plan.md 第 132 行（AC-009：以 root 运行时权限用例 skipTest；单元测试只列“读取中途出错”的模拟）；第 64 行（契约里“没有读取权限”的提示）。"
+      }
+    ]
+  }
+}

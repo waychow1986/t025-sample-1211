@@ -1,0 +1,15 @@
+# 测试环境入口与平台日志（2026-12-15T06:37:37Z）
+AIDH_SERVICE_TODO_MD_IMAGE_DIR=/aidh/images/todo-md
+total 16
+drwxr-xr-x 1 root root 4096 Dec 15 06:32 .
+drwxr-xr-x 1 root root 4096 Dec 15 06:33 ..
+-rwxr--r-- 1 root root 7771 Dec 15 06:32 todo-md.pyz
+05e324fb97e65011f4ae32ee3393b167e8bef7f8664b7aed796a286919ba8f60  /aidh/images/todo-md/app/todo-md.pyz
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+解释器：
+3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]
+/aidh/images/todo-md/usr/local
+核验身份：uid=10001(agent) gid=10001(agent) groups=10001(agent)
+平台服务日志 status.json：
+{"status":"ok","readAt":"2026-12-15T06:37:15.430073850Z","reason":null,"logsReadAt":"2026-12-15T06:37:15.430073850Z","lines":0,"droppedOldest":0,"pending":false,"refreshSeconds":30,"gaps":[{"from":"2026-12-15T06:28:42.602414747Z","to":"2026-12-15T06:32:33Z","reason":"instance-replaced"}]}
+logs.jsonl 行数：0

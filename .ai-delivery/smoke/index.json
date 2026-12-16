@@ -1,0 +1,12 @@
+{
+  "schemaVersion" : 2,
+  "cases" : [ {
+    "id" : "SMK-001",
+    "title" : "todo-md 端到端用例（AC1 主路径等，19 个用例约 1 秒）",
+    "command" : "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/e2e -t . -v",
+    "source" : {
+      "deliveryId" : "DLV-20261211-EF9F0422789B"
+    },
+    "lastSeconds" : null
+  } ]
+}

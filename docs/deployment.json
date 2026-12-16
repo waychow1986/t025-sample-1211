@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "services": [
+    {
+      "name": "todo-md",
+      "description": "承载镜像：本产品是本机命令行工具，没有服务；镜像内含构建好的 /app/todo-md.pyz，主进程只保持存活以满足平台部署流程（见 plan.md §4.2、风险 R1）",
+      "build": {
+        "context": ".",
+        "file": "deploy/Dockerfile"
+      },
+      "exposed": false
+    }
+  ],
+  "fullEndToEndCommands": [
+    "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/e2e -t . -v"
+  ],
+  "externalDomains": [
+    { "domain": "registry-1.docker.io", "purpose": "构建承载镜像时拉取基础镜像 python:3.12-slim", "stages": ["build"] },
+    { "domain": "auth.docker.io", "purpose": "拉取 Docker Hub 基础镜像时的令牌认证", "stages": ["build"] },
+    { "domain": "production.cloudflare.docker.com", "purpose": "下载 Docker Hub 基础镜像的层数据", "stages": ["build"] }
+  ]
+}

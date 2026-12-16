@@ -1,0 +1,10 @@
+{
+  "deliveryId": "DLV-20261211-EF9F0422789B",
+  "title": "待办导出 · 命令行小工具",
+  "requirement": "想要一个命令行小工具：读一个纯文本文件，每行一条待办，把它们按原顺序编号后输出成 Markdown 列表，空行跳过。只在本机运行，不需要界面，也不需要联网。",
+  "note": "想要一个命令行小工具：读一个纯文本文件，每行一条待办，把它们按原顺序编号后输出成 Markdown 列表，空行跳过。只在本机运行，不需要界面，也不需要联网。",
+  "materials": [ ],
+  "scope": null,
+  "changeRequest": null,
+  "requestedBy": "admin"
+}

@@ -1,0 +1,26 @@
+# 测试环境可达性探查（独立核验，2026-12-15T04:03:56Z）
+## 1. 注入的服务地址变量（只列名称）
+(AIDH_* 变量数: 0)
+## 2. 平台读取的服务日志状态
+{"status":"ok","readAt":"2026-12-15T04:03:54.745234068Z","reason":null,"logsReadAt":"2026-12-15T04:03:54.745234068Z","lines":0,"droppedOldest":0,"pending":false,"refreshSeconds":30,"gaps":[{"from":"2026-12-15T03:57:48.309612290Z","to":"2026-12-15T04:01:24Z","reason":"instance-replaced"}]}
+logs.jsonl 行数: 0
+## 3. 受限工作区内容（是否有可运行的工具或源码检出）
+./.ai-delivery/features/002-v1/intent.md
+./.ai-delivery/features/002-v1/plan.md
+./.ai-delivery/features/002-v1/reports/implementation.md
+./.ai-delivery/features/002-v1/spec.md
+## 4. 本机是否有已安装的 todo-md / todo_md
+PATH 中没有 todo-md
+ModuleNotFoundError: No module named 'todo_md'
+文件系统中没有找到 todo-md*.pyz 或 todo_md 包
+## 5. 取得承载镜像的途径
+docker: 没有
+podman: 没有
+crane: 没有
+skopeo: 没有
+oras: 没有
+kubectl: 没有
+镜像仓库 https://acraidhwlwz5.azurecr.io/v2/ ：
+curl: (28) Connection timed out after 10002 milliseconds
+HTTP 000
+（连接失败，退出码 28）
